@@ -169,6 +169,9 @@ Examples:
 ./launch.sh --server_port 7861 --classic  # the old GUI on another port
 ```
 
+When the port (7860 by default) is taken, the GUI moves to the next free one, 7861, 7862 and so on, and logs which
+one it took.
+
 ### Sample images during training
 
 Open the **Samples** section of a training tab:

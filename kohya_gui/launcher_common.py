@@ -7,6 +7,7 @@ the `--listen`/`--share` warning are security behaviour).
 
 import argparse
 import os
+import socket
 import time
 from collections.abc import Callable
 from urllib.parse import urlsplit
@@ -23,8 +24,6 @@ from .common_gui import (
 from .custom_logging import setup_logging
 from .localization_ext import add_javascript
 from .offline_assets import install_offline_template_patches
-
-log = setup_logging()
 
 LOCAL_HOSTS = (None, "127.0.0.1", "localhost", "::1")
 
@@ -243,11 +242,49 @@ def install_local_startup_check(
     networking.url_ok = url_ok
 
 
+DEFAULT_PORT = 7860
+PORT_TRIES = 100
+
+
+def port_is_free(host: str | None, port: int) -> bool:
+    """True when nothing listens on `port` of `host` (all addresses for 0.0.0.0)."""
+    host = host or "127.0.0.1"
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    with socket.socket(family, socket.SOCK_STREAM) as sock:
+        try:
+            sock.bind((host, port))
+        except OSError:
+            return False
+    return True
+
+
+def first_free_port(host: str | None, start: int, tries: int = PORT_TRIES) -> int:
+    """`start`, or the next port after it that is free; `start` if none of
+    `tries` ports is, so the launch fails with Gradio's own error."""
+    for port in range(start, min(start + tries, 65536)):
+        if port_is_free(host, port):
+            return port
+    return start
+
+
+def choose_port(launch_params: dict) -> None:
+    """Move `server_port` to the next free port when the asked (or default) one
+    is taken, and say so: 7860 busy -> 7861, and so on."""
+    asked = launch_params.get("server_port") or int(
+        os.environ.get("GRADIO_SERVER_PORT", DEFAULT_PORT)
+    )
+    port = first_free_port(launch_params.get("server_name"), asked)
+    if port != asked:
+        log.warning(f"Port {asked} is in use: using {port} instead.")
+    launch_params["server_port"] = port
+
+
 def launch_ui(
     ui_interface: gr.Blocks, launch_params: dict, window: bool = False
 ) -> None:
     """Warn on exposure, make the local startup requests proxy-proof, then launch."""
     warn_if_exposed(launch_params)
+    choose_port(launch_params)
     # Gradio's requests to its own address must not go through an HTTP proxy
     # (#2399); only until the startup check, so the user's proxy rules (a Windows
     # `<local>` exclusion, for one) apply to everything after it.
