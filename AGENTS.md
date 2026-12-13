@@ -41,6 +41,7 @@ PRs target `dev`. `master` moves only at a release (see the `release` skill). `F
 
 ## Local contracts
 
+- `setup.sh` / `setup.bat` install `.venv` with one torch group (`--cuda`, `--rocm`, `--xpu`, macOS automatic) and record it in `.venv/.kohya-setup`; `launch.sh` / `launch.bat` rerun setup when `uv.lock` changes. `gui-uv.*` are thin aliases of the launch scripts.
 - Python 3.11 (`pyproject.toml`). Dependencies live in `pyproject.toml` and `uv.lock` only. After changing a pin, run `uv lock` and commit both files.
 - Torch builds are `uv` dependency groups: `cuda` and `macos` (default), `rocm` and `xpu` (opt-in).
 - `kohya_gui.py` is the launcher. It opens the GUI in `kohya_gui_v2/`, or the classic one (`kohya_gui/classic_ui.py`) with `--classic`. It shares a name with the `kohya_gui/` package, so code that loads it dynamically (see `load_launcher` in `tests/conftest.py`) imports it by file path.
@@ -55,7 +56,7 @@ Run these before calling work done. CI runs the same tests.
 - `uv run black --check <changed files>` checks formatting.
 - `uv lock --check` checks the lock file after a pin change.
 - `uvx typos` checks spelling, as `.github/workflows/typos.yaml` does.
-- No GPU test runs in CI. CI (ubuntu and windows) runs the suite and the CPU smoke case: `uv run pytest -q -m "smoke and cpu" tests/smoke` (a real `accelerate launch` of 4 SD1.5 LoRA steps on random weights, then load-back). For a change that alters a training command, also launch the tab (`./gui-uv.sh` or `gui-uv.bat`) and press the print-command button.
+- No GPU test runs in CI. CI (ubuntu and windows) runs the suite and the CPU smoke case: `uv run pytest -q -m "smoke and cpu" tests/smoke` (a real `accelerate launch` of 4 SD1.5 LoRA steps on random weights, then load-back). For a change that alters a training command, also launch the tab (`./launch.sh` or `launch.bat`) and press the print-command button.
 
 ## Skills
 

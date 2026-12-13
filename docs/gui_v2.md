@@ -5,7 +5,7 @@ Finetune, Textual Inversion, LeCo, Anima LLLite) live in `kohya_gui_v2/` and
 are built from a registry of fields instead of six hand-written modules.
 
 The classic GUI (v1, the tabs in `kohya_gui/`) opens with `--classic`, for
-example `gui-uv.bat --classic` or `./gui-uv.sh --classic`. It stays for at least
+example `launch.bat --classic` or `./launch.sh --classic`. It stays for at least
 one release after the switch. Both read `config.toml`, and this GUI opens the
 `.json` files the classic one saved. The classic GUI cannot open the `.toml`
 files this one saves.

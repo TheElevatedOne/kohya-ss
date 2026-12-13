@@ -12,9 +12,9 @@ Content-only; no code. Owned jointly by whoever maintains the referenced feature
 
 - `Installation/` — per-platform/package-manager install guides (`uv_linux.md`, `uv_windows.md`, `uv_macos.md`).
 - `LoRA/`, `Finetuning/` — feature-specific guides, each with a `top_level.md` overview.
-- Root-level `*_README.md` / `*_README-ja.md` / `*_README-zh.md` pairs are translated copies — when updating an English doc that has translated siblings, note in the PR that translations are now stale (translations are community-maintained, not auto-synced).
-- `train_*_README*.md`, `fine_tune_README_ja.md`, `gen_img_README-ja.md` and `config_README-ja.md` are copied from upstream sd-scripts. Their `pip install` lines predate the uv-only setup. Point users to `docs/Installation/` instead of editing the upstream text.
-- `image_folder_structure.md`, `installation_docker.md`, `installation_runpod.md`, `installation_novita.md` are standalone single-topic guides, not part of a series.
+- The sd-scripts training READMEs are not copied here; link to `sd-scripts/docs/` or the upstream repository instead.
+- `images/` holds the README screenshots.
+- `image_folder_structure.md` and `installation_docker.md` are standalone single-topic guides, not part of a series.
 
 ## Work Guidance
 

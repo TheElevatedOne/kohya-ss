@@ -4,6 +4,7 @@
 [default.extend-identifiers]
 
 [default.extend-words]
+HSA = "HSA"
 NIN="NIN"
 parms="parms"
 nin="nin"

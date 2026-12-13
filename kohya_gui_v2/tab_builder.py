@@ -51,6 +51,7 @@ from .aids import (
     preset_path,
 )
 from .arch_suggestion import suggestion_notice
+from .bucket_steps import bucket_step_problem
 from .builder import build_components, initial_value
 from .config_defaults import config_defaults
 from .config_io import build_run_config, load_config, save_config
@@ -893,6 +894,13 @@ def build_training_tab(
         if problem:
             gr.Warning(problem)
             return gr.Button(), gr.Button(), gr.Textbox()
+        script = arch_scripts.get(arch_key, next(iter(arch_scripts.values())))
+        problem = bucket_step_problem(
+            os.path.join(SD_SCRIPTS_BACKEND.script_root, script), values
+        )
+        if problem:
+            gr.Warning(problem)
+            return gr.Button(), gr.Button(), gr.Textbox()
         # The sample settings become prompt lines ahead of the extra ones.
         values = with_composed_prompts(values)
         if values.get("sample_prompt_text", "").strip() and not (
@@ -914,7 +922,6 @@ def build_training_tab(
             return gr.Button(), gr.Button(), gr.Textbox()
         toml_path = write_run_toml(run_config, values["output_dir"], training_type)
 
-        script = arch_scripts.get(arch_key, next(iter(arch_scripts.values())))
         run_cmd = (
             list(SD_SCRIPTS_BACKEND.launcher)
             + _accelerate_launch_flags(values)

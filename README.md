@@ -1,386 +1,289 @@
-# Kohya's GUI
+# kohya-ss
 
-[![GitHub stars](https://img.shields.io/github/stars/bmaltais/kohya_ss?style=social)](https://github.com/bmaltais/kohya_ss/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/bmaltais/kohya_ss?style=social)](https://github.com/bmaltais/kohya_ss/network/members)
-[![License](https://img.shields.io/github/license/bmaltais/kohya_ss)](LICENSE.md)
-[![GitHub issues](https://img.shields.io/github/issues/bmaltais/kohya_ss)](https://github.com/bmaltais/kohya_ss/issues)
-[![Greptile: The War on Bugs](https://www.greptile.com/badge.svg)](https://www.greptile.com/?utm_source=oss_badge&utm_medium=readme&utm_campaign=greptile_for_open_source)
+![Static Badge](https://img.shields.io/badge/CLAUDE-VIBECODED?style=for-the-badge&logo=claude&label=VIBECODED&labelColor=%23333333&color=%23de7356) [![License](https://img.shields.io/badge/license-Apache%202.0-blue?style=for-the-badge)](LICENSE.md)
 
-This is a GUI and CLI for training diffusion models.
+A browser GUI for training Stable Diffusion, SDXL, SD3, Flux and other image models (LoRA, DreamBooth, fine-tuning,
+textual inversion) with [kohya-ss/sd-scripts][sd-scripts]. You fill in fields, it writes the TOML config and runs the
+trainer.
 
-This project provides a user-friendly Gradio-based Graphical User Interface (GUI) for [Kohya's Stable Diffusion training scripts](https://github.com/kohya-ss/sd-scripts). 
-Stable Diffusion training empowers users to customize image generation models by fine-tuning existing models, creating unique artistic styles, 
-and training specialized models like LoRA (Low-Rank Adaptation).
+This is a fork of [bmaltais/kohya_ss][upstream] (v28.0.0). It trains the same way and reads the same configs and
+presets; the changes are in setup, the trainer's console, latent caching, sample images and the GUI itself.
 
-Key features of this GUI include:
-*   Easy-to-use interface for setting a wide range of training parameters.
-*   Automatic generation of the command-line interface (CLI) commands required to run the training scripts.
-*   Support for LoRA, LoHa, LoKr, Dreambooth, fine-tuning, and Textual Inversion training.
-*   Support for a wide range of base models: Stable Diffusion 1.5/2.x, SDXL, SD3, Flux.1, Lumina Image 2.0, Anima, and HunyuanImage-2.1.
-*   LECO (concept erasure/editing) training.
+![The LoRA tab: architecture picker, the Essentials section and the training bar at the bottom](docs/images/gui-lora.png)
 
-Windows and Linux (NVIDIA CUDA, AMD ROCm, Intel Arc) are supported, as is Linux ARM64 with an NVIDIA GPU (DGX Spark). macOS on Apple Silicon is available too, but compatibility may vary. Everything installs and runs through [`uv`](https://astral.sh/uv).
+## List of Contents
 
-## Table of Contents
+- **[What this fork changes](#what-this-fork-changes)**
+- **[Requirements](#requirements)**
+- **[Installation](#installation)**
+  - [Linux and macOS](#linux-and-macos)
+  - [Windows](#windows)
+  - [Updating](#updating)
+- **[Usage](#usage)**
+  - [Launch options](#launch-options)
+  - [Sample images during training](#sample-images-during-training)
+  - [Defaults in `config.toml`](#defaults-in-configtoml)
+  - [Running on a server](#running-on-a-server)
+- **[Trainer runtime settings](#trainer-runtime-settings)**
+- **[Troubleshooting](#troubleshooting)**
+- **[Documentation](#documentation)**
+- **[Development](#development)**
+- **[License](#license)**
 
-- [Installation Options](#installation-options)
-  - [Local Installation Overview](#local-installation-overview)
-  - [GPU requirements](#gpu-requirements)
-  - [Cloud Installation Overview](#cloud-installation-overview)
-    - [Colab](#-colab)
-    - [Runpod, Novita, Docker](#runpod-novita-docker)
-  - [Offline / air-gapped GUI shell](#offline--air-gapped-gui-shell)
-- [Custom Path Defaults](#custom-path-defaults-with-configtoml)
-- [Server Options](#server-options)
-  - [`allowed_paths`](#allowed_paths)
-  - [Remote / SSH: use `--headless`](#remote--ssh-use---headless)
-  - [Security: set a username and password](#security-set-a-username-and-password)
-- [LoRA](#lora)
-  - [Sample image generation during training](#sample-image-generation-during-training)
-  - [Troubleshooting](#troubleshooting)
-  - [Page File Limit](#page-file-limit)
-  - [No module called tkinter](#no-module-called-tkinter)
-- [SDXL training](#sdxl-training)
-- [Masked loss](#masked-loss)
-- [Guides](#guides)
-  - [Using Accelerate Lora Tab to Select GPU ID](#using-accelerate-lora-tab-to-select-gpu-id)
-    - [Starting Accelerate in GUI](#starting-accelerate-in-gui)
-    - [Running Multiple Instances (linux)](#running-multiple-instances-linux)
-    - [Monitoring Processes](#monitoring-processes)
-- [Interesting Forks](#interesting-forks)
-- [Contributing](#contributing)
-- [License](#license)
-- [Change History](#change-history)
-  - [Upcoming release (dev)](#upcoming-release-dev)
-  - [v28.0.0](#v2800)
-  - [v27.1.0](#v2710)
-  - [v27.0.0](#v2700)
-  - [v26.0.0](#v2600)
+## What this fork changes
 
+- **Readable trainer console** – one line per event with a short timestamp. The list of up to a few hundred buckets
+  becomes one summary line; Japanese duplicates of each message, Hugging Face HTTP requests and the dump of every
+  default dataset setting are gone.
+- **Faster latent caching** – sd-scripts encodes one image at a time by default. Here the VAE batch is sized from free
+  VRAM for each bucket and halves itself after an out-of-memory error; images load on up to 16 threads and the `.npz`
+  files are written in the background.
+- **Live training status** – the bar at the bottom shows the stage (loading, caching latents, training, sampling,
+  saving), step, epoch, loss, speed and time left, and the real error when a run fails. The browser tab title shows the
+  progress.
+- **txt2img-style sample settings** – prompt, negative prompt, sampling method, schedule type (Karras, exponential,
+  beta), steps, CFG scale, width, height, seed and images per prompt, as in the Stable Diffusion web UI. The generated
+  images show in a gallery on the training tab, and each PNG carries its settings in the web UI's `parameters` format.
+- **Appearance settings** – light, dark or system colour scheme, 17 accent colours, four corner styles and a text size,
+  under **Settings → Appearance**.
+- **Field help on hover** – hold the pointer over any field, value included, to read what it does.
+- **Own window** – `--window` opens the GUI in a GTK window instead of a browser tab.
+- **Setup and launch scripts** – `setup.sh` picks the PyTorch build for your GPU; `launch.sh` updates the install
+  when `uv.lock` changed after a `git pull`.
 
-## Installation Options
+The trainer patches live in `trainer_runtime/` and load when a training starts; `sd-scripts/` itself is not changed.
+`KOHYA_RUNTIME_HOOKS=0` switches them off (see [Trainer runtime settings](#trainer-runtime-settings)).
 
-You can run `kohya_ss` either **locally on your machine** or via **cloud-based solutions** like Colab or Runpod.
+## Requirements
 
-- If you have a GPU-equipped PC and want full control: install it locally with `uv`.
-- If your system doesn’t meet requirements or you prefer a browser-based setup: use Colab or a paid GPU provider like Runpod or Novita.
-- If you are a developer or DevOps user, Docker is also supported.
+You need [Git](https://git-scm.com/downloads) and one of these GPUs. Python and PyTorch are not needed: the setup script
+installs [`uv`][uv], which downloads Python 3.11 and the right PyTorch into `.venv`. Plan for about 10 GB of disk for
+`.venv`.
 
----
+| GPU                                   | Needs                                                                         | PyTorch          |
+|---------------------------------------|-------------------------------------------------------------------------------|------------------|
+| NVIDIA (Windows, Linux x86_64, ARM64) | Driver R570 or newer (CUDA 12.8), RTX 20xx / GTX 16xx or newer                | 2.11.0, cu128    |
+| AMD (Linux x86_64)                    | ROCm 7.2 on the host                                                          | 2.14.1, ROCm 7.2 |
+| Intel Arc (Linux x86_64)              | Intel GPU driver and the oneAPI runtime                                       | 2.14.1, XPU      |
+| Apple Silicon (macOS)                 | An M-series Mac. No 8-bit optimizers and no `xformers`                        | 2.14.1, MPS      |
 
-### Local Installation Overview
+Pascal (GTX 10xx), Volta and Intel Macs are not supported. `--window` also needs GTK 3 and WebKit2GTK 4.1 in the
+system Python (`python-gobject` and `webkit2gtk-4.1` on Arch).
 
-`kohya_ss` installs and runs with [`uv`](https://astral.sh/uv). You need [Git](https://git-scm.com/downloads) and a supported GPU. You do not need to install Python or PyTorch: `uv` downloads Python 3.11 and the right PyTorch build. The launch script offers to install `uv` on the first run.
+## Installation
 
-Clone the repository with its submodule, then start the GUI.
+### Linux and macOS
 
-Windows:
-
-```cmd
-git clone --recursive https://github.com/bmaltais/kohya_ss.git
-cd kohya_ss
-gui-uv.bat
+```sh
+git clone --recursive https://github.com/TheElevatedOne/kohya-ss
+cd kohya-ss
+./setup.sh
+./launch.sh
 ```
 
-Linux and macOS:
+`setup.sh` fetches the `sd-scripts` submodule, installs `uv` if it is missing (it asks first), detects the GPU and runs
+`uv sync` with the matching PyTorch build, then checks that PyTorch sees the GPU:
 
-```bash
-git clone --recursive https://github.com/bmaltais/kohya_ss.git
-cd kohya_ss
-./gui-uv.sh
+```text
+==> Detected PyTorch build: rocm (override with --cuda, --rocm or --xpu)
+==> Fetching sd-scripts
+==> Installing Python 3.11, PyTorch (rocm) and the dependencies into .venv (the first time takes a while)
+==> Checking PyTorch
+  torch 2.14.1+rocm7.2, ROCm: AMD Radeon Graphics
+==> Done. Start the GUI with ./launch.sh (./launch.sh --help lists its options).
 ```
 
-The first run creates `.venv` and installs everything from `uv.lock`. Later runs update it automatically. To upgrade, run `git pull`, then `git submodule update --init --recursive`, then the launch script again.
+| Option                      | Effect                                                   |
+|-----------------------------|----------------------------------------------------------|
+| `--cuda`, `--rocm`, `--xpu` | Install that PyTorch build instead of the detected one   |
+| `--dev`                     | Also install the test tools (pytest, black, Playwright)  |
+| `--yes`                     | Never ask; install `uv` without asking                   |
+| `--quiet`                   | Less output from `uv`                                    |
 
-Pick the launch command for your hardware:
+Running `./launch.sh` first is fine too: it runs `setup.sh` when there is no `.venv`. On AMD RDNA2 cards that ROCm does
+not list (RX 6700, 6600, 6500), `launch.sh` sets `HSA_OVERRIDE_GFX_VERSION=10.3.0`.
 
-| Platform                          | Launch command           | Instructions                                                                         |
-|-----------------------------------|--------------------------|--------------------------------------------------------------------------------------|
-| Windows (NVIDIA)                  | `gui-uv.bat`             | [uv_windows.md](./docs/Installation/uv_windows.md)                                   |
-| Linux x86_64 (NVIDIA)             | `./gui-uv.sh`            | [uv_linux.md](./docs/Installation/uv_linux.md)                                       |
-| Linux x86_64 (AMD ROCm)           | `./gui-uv.sh --use-rocm` | [uv_linux.md](./docs/Installation/uv_linux.md#amd-rocm-and-intel-arc)                |
-| Linux x86_64 (Intel Arc)          | `./gui-uv.sh --use-ipex` | [uv_linux.md](./docs/Installation/uv_linux.md#amd-rocm-and-intel-arc)                |
-| Linux aarch64 (NVIDIA, DGX Spark) | `./gui-uv.sh`            | [uv_linux.md](./docs/Installation/uv_linux.md#linux-arm64-nvidia-dgx-spark--gb10)    |
-| macOS (Apple Silicon)             | `./gui-uv.sh`            | [uv_macos.md](./docs/Installation/uv_macos.md)                                       |
+### Windows
 
-Pass `--use-rocm` or `--use-ipex` on every launch. Intel Macs and Linux ARM64 without an NVIDIA GPU are not supported.
-
-### GPU requirements
-
-| GPU                                   | Requirement                                                                                                            | PyTorch          |
-|---------------------------------------|------------------------------------------------------------------------------------------------------------------------|------------------|
-| NVIDIA (Windows, Linux x86_64, ARM64) | Driver R570 or newer (CUDA 12.8) and a Turing generation GPU or newer: RTX 20xx, GTX 16xx and later, Blackwell included | 2.11.0, cu128    |
-| AMD (Linux x86_64)                    | ROCm 7.2 installed on the host                                                                                         | 2.14.1, ROCm 7.2 |
-| Intel Arc (Linux x86_64)              | Intel GPU drivers and the oneAPI runtime                                                                               | 2.14.1, XPU      |
-| Apple Silicon                         | An M-series Mac (MPS backend). NVIDIA-only features, such as 8-bit optimizers and `xformers`, are not available         | 2.14.1           |
-
-Volta (Tesla V100, Titan V) and Pascal (GTX 10xx) GPUs are not supported. On Linux ARM64 there is no `xformers`, so training uses PyTorch's built-in attention.
-
-### Cloud Installation Overview
-
-#### 🦒 Colab
-
-For browser-based training without local setup, use this Colab notebook:  
-<https://github.com/camenduru/kohya_ss-colab>
-
-- No installation required
-- Free to use (GPU availability may vary)
-- Maintained by **camenduru**, not the original author, so it may lag behind this release
-- The free T4 GPU is a Turing card, which meets the [GPU requirements](#gpu-requirements)
-
-| Colab                                                                                                                                                                          | Info               |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/camenduru/kohya_ss-colab/blob/main/kohya_ss_colab.ipynb) | kohya_ss_gui_colab |
-
-> 💡 If you encounter issues, please report them on camenduru’s repo.
-
-**Special thanks**  
-I would like to express my gratitude to camenduru for their valuable contribution.
-
-#### Runpod, Novita, Docker
-
-These options are for users running training on hosted GPU infrastructure or containers.
-
-- **[Runpod setup](docs/installation_runpod.md)** – Ready-made GPU background training via templates. Pick a pod with an NVIDIA driver R570 or newer.
-- **[Novita setup](docs/installation_novita.md)** – Similar to Runpod, but integrated into the Novita UI.
-- **[Docker setup](docs/installation_docker.md)** – For developers/sysadmins using containerized environments. NVIDIA GPUs only, with a driver R570 or newer.
-
-### Offline / air-gapped GUI shell
-
-After a normal install, the **local Gradio UI shell** is intended to run without the browser (or server process) fetching third-party CDN hosts for core assets:
-
-| Layer | Offline after install? | Notes |
-|-------|------------------------|--------|
-| GUI shell (HTML/JS/CSS, theme fonts, About tab) | Yes | No Google Fonts, cdnjs iframe-resizer, About remote badges, or Gradio analytics by default |
-| Install (PyPI / torch wheels / `uv` sync) | No | One-time network (or a pre-populated cache / mirror) is still required |
-| Captioning / HF models / W&B / HF upload | Feature-dependent | Needs local model caches or intentional network; for hard offline training set `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` |
-
-The public GitHub `README.md` may still use marketing badges; the **in-app About → README** view strips remote images so the browser does not load them.
-
-
-## Custom Path Defaults with `config.toml`
-
-`config.toml` holds your own default values. The GUI reads it at start and fills in the fields, so you do not have to pick the same folders each time.
-
-1. Copy `config example.toml` in the `kohya_ss` folder and name the copy `config.toml`.
-2. Open it in a text editor and change the values you want. Delete the lines you do not need: those fields keep the GUI's own default.
-3. Restart the GUI.
-
-Values belong to a section, such as `[folders]`. `config example.toml` lists the sections and keys. For example:
-
-```toml
-[model]
-models_dir = "C:/ai/models"
-train_data_dir = "C:/ai/datasets/my_lora/img"
-
-[folders]
-output_dir = "C:/ai/outputs"
-reg_data_dir = "C:/ai/datasets/regularization"
-logging_dir = "C:/ai/outputs/logs"
-
-[basic]
-learning_rate = 0.0001
+```powershell
+git clone --recursive https://github.com/TheElevatedOne/kohya-ss
+cd kohya-ss
+setup.bat
+launch.bat
 ```
 
-Use forward slashes (`/`) in paths, on Windows too. A path is either absolute or relative to the `kohya_ss` folder.
+`setup.bat` installs the CUDA build. It takes `--dev` and `--yes` like `setup.sh`. You can also double-click
+`launch.bat`; its window stays open after the GUI stops, so an error stays readable.
 
-**Using a Custom Config File Path:**
+### Updating
 
-If you prefer to name your configuration file differently or store it in another location, you can specify its path using the `--config` command-line argument when launching the GUI:
-
-*   On Windows: `gui-uv.bat --config D:/my_configs/kohya_settings.toml`
-*   On Linux/macOS: `./gui-uv.sh --config /home/user/my_configs/kohya_settings.toml`
-
-## Server Options
-
-The `config.toml` file can also be used to configure the Gradio server.
-
-### `allowed_paths`
-
-The `allowed_paths` option allows you to specify a list of directories that the application can access. This is useful if you want to store your models, datasets, or other files on an external drive or in a location outside of the application's root directory.
-
-**Example:**
-
-```toml
-[server]
-allowed_paths = ["/mnt/external_drive/models", "/home/user/datasets"]
+```sh
+git pull
+./launch.sh
 ```
 
-### Remote / SSH: use `--headless`
+`launch.sh` and `launch.bat` notice that `uv.lock` changed and run the setup again with the PyTorch build you chose
+last time. To switch builds, pass it once: `./launch.sh --rocm`. The old `gui-uv.sh` and `gui-uv.bat` still work and
+call the launch scripts.
 
-When you run the GUI on a remote machine (SSH, Runpod, Docker, cloud GPU) and open it in a browser, **start with `--headless`**.
+## Usage
 
-Without it, native OS dialogs (easygui overwrite confirmation, local file pickers) run on the **server** process. Over SSH there is usually no interactive display, so those prompts can **block training indefinitely**.
+1. Pick the tab for what you train (LoRA, DreamBooth, Finetune, Textual Inversion, LeCo, Anima LLLite), then the
+   **Architecture**. Only the settings that architecture uses are shown.
+2. Fill in **Essentials**: base model, image folder, output folder and name. The closed sections hold working defaults.
+   **Filter parameters** finds a setting by name.
+3. Press **Start training**. The bar at the bottom shows how far it is; **Print training command** shows what would run.
 
-`--headless` does two things that matter for remote use:
+The image folder holds one subfolder per concept, named `<repeats>_<name>`, for example `10_my_dog`. See
+[docs/image_folder_structure.md](docs/image_folder_structure.md).
 
-* Hides local file/folder picker buttons in the Gradio UI (type paths instead).
-* Skips the easygui “overwrite existing model?” prompt and overwrites if the output name already exists.
+### Launch options
+
+`launch.sh` and `launch.bat` pass every option except the setup ones to the GUI:
+
+```text
+--config CONFIG       Path to the toml config file for interface defaults
+--classic             Open the classic GUI (v27 and older)
+--listen LISTEN       IP to listen on for connections to Gradio
+--username USERNAME   Username for authentication
+--password PASSWORD   Password for authentication
+--server_port SERVER_PORT
+                      Port to run the server listener on
+--inbrowser           Open in browser
+--window              Open the GUI in its own window (system Python with GTK 3 + WebKit2GTK 4.1);
+                      closing the window stops the server and any running job
+--share               Share the gradio UI
+--headless            Run without local GUI dialogs: hide file/folder picker buttons and skip easygui
+                      overwrite confirmation (required for remote/SSH; existing models are overwritten
+                      without a prompt)
+--language LANGUAGE   Set custom language
+--root_path ROOT_PATH `root_path` for Gradio to enable reverse proxy support. e.g. /kohya_ss
+--debug               Debug on
+```
 
 Examples:
 
-```bash
-# Linux / macOS
-./gui-uv.sh --listen 0.0.0.0 --server_port 7860 --headless
-
-# Windows
-gui-uv.bat --listen 0.0.0.0 --server_port 7860 --headless
+```sh
+./launch.sh --inbrowser                   # open http://127.0.0.1:7860 in the browser
+./launch.sh --window                      # in its own window
+./launch.sh --server_port 7861 --classic  # the old GUI on another port
 ```
 
-If you start without `--headless` over SSH or without a display, the process logs a warning recommending `--headless`. There is no separate `--skip_overwrite` flag; use `--headless` for that behavior on train start.
+### Sample images during training
 
-### Security: set a username and password
+Open the **Samples** section of a training tab:
+
+![The Samples section: prompt, negative prompt, sampling method, schedule type, steps, CFG, size and seed](docs/images/gui-samples.png)
+
+- **Prompt** takes one prompt per line; each line is one image (or **Images per prompt** images).
+- **Width** and **Height** at 0 use the training resolution. **Seed** -1 is random; with a fixed seed and several images
+  per prompt the seeds are seed, seed+1, and so on.
+- **Guidance** applies to Flux and Chroma, **Flow shift** to SD3, Flux and Lumina. Those models use their own sampler,
+  so **Sampling method** and **Schedule type** do nothing for them. Euler a, DDIM and PNDM only have their own schedule.
+- Images are made only when **Sample every n epochs** or **Sample every n steps** is set; the GUI warns otherwise.
+- They are saved in `<output dir>/sample/` and shown under **Sample images** on the tab. Click one to see its settings.
+
+**Extra prompt lines** takes raw sd-scripts prompt lines (or a path to a prompt file) for anything the controls don't
+cover, one image per line:
+
+```text
+a red cube on a table --n blurry --w 1024 --h 1024 --s 28 --l 7 --d 42 --ss dpmsolver++:karras
+```
+
+`--n` negative prompt, `--w`/`--h` size, `--s` steps, `--l` CFG scale, `--d` seed, `--ss` sampler with an optional
+`:karras`, `:exponential` or `:beta` schedule, `--g` guidance, `--fs` flow shift.
+
+### Defaults in `config.toml`
+
+The GUI fills its fields from `config.toml` in the repository folder at start. Copy `config example.toml` to
+`config.toml` and keep only the keys you want; the example lists every section. Use `/` in paths on Windows too.
+
+```toml
+[model]
+models_dir = "/data/models"
+train_data_dir = "/data/datasets/my_lora/img"
+
+[folders]
+output_dir = "/data/outputs"
+
+[server]
+allowed_paths = ["/mnt/external/models"]   # folders outside the repo the GUI may read
+```
+
+**Settings → Appearance** writes its choices to the `[settings]` section itself. `--config <file>` reads another file.
+
+### Running on a server
+
+Start with `--headless` when the browser is on another machine: native file pickers and the overwrite prompt would
+open on the server, where nobody can answer them, and block the training.
 
 > [!WARNING]
-> `--listen` with a non-local address (such as `0.0.0.0`) or `--share` makes the GUI reachable from other machines. Without `--username` and `--password`, anyone who can reach it can run training and read or write files as the user that runs the GUI. The GUI logs a warning at startup when you do this.
+> `--listen 0.0.0.0` or `--share` lets anyone who reaches the port run training and read or write files as your user.
+> Always set `--username` and `--password` with them.
 
-Always set both options when you expose the GUI:
-
-```bash
-# Linux / macOS
-./gui-uv.sh --listen 0.0.0.0 --headless --username <user> --password <password>
-
-# Windows
-gui-uv.bat --listen 0.0.0.0 --headless --username <user> --password <password>
+```sh
+./launch.sh --listen 0.0.0.0 --server_port 7860 --headless --username me --password 'a long password'
 ```
 
-The Hugging Face token and the Weights & Biases key are redacted from the logs, the printed training TOML, and saved GUI configs.
+Docker: `docker compose up` builds and starts the image (NVIDIA only). See
+[docs/installation_docker.md](docs/installation_docker.md).
 
-## LoRA
+## Trainer runtime settings
 
-To train a LoRA, you can currently use the `train_network.py` code. You can create a LoRA network by using the all-in-one GUI.
+Environment variables read by the trainer patches. Set them before `./launch.sh`; the training inherits them.
 
-Once you have created the LoRA network, you can generate images using auto1111 by installing [this extension](https://github.com/kohya-ss/sd-webui-additional-networks).
+| Variable                 | Default                    | Effect                                                         |
+|--------------------------|----------------------------|----------------------------------------------------------------|
+| `KOHYA_RUNTIME_HOOKS`    | `1`                        | `0` runs sd-scripts unpatched (original console and caching)   |
+| `KOHYA_LATENT_CACHE`     | –                          | `original` keeps sd-scripts' own latent caching only           |
+| `KOHYA_LATENT_BATCH`     | automatic                  | Fixed VAE batch size for caching (still halves on OOM)         |
+| `KOHYA_LATENT_MAX_BATCH` | `64`                       | Upper limit of the automatic batch size                        |
+| `KOHYA_LATENT_WORKERS`   | CPU threads, at most 16    | Image loader threads for caching                               |
 
-For more detailed information on LoRA training options and advanced configurations, please refer to our LoRA documentation:
-- [LoRA Training Guide](docs/LoRA/top_level.md)
-- [LoRA Training Options](docs/LoRA/options.md)
-
-## Sample image generation during training
-
-A prompt file might look like this, for example:
-
-```txt
-# prompt 1
-masterpiece, best quality, (1girl), in white shirts, upper body, looking at viewer, simple background --n low quality, worst quality, bad anatomy, bad composition, poor, low effort --w 768 --h 768 --d 1 --l 7.5 --s 28
-
-# prompt 2
-masterpiece, best quality, 1boy, in business suit, standing at street, looking back --n (low quality, worst quality), bad anatomy, bad composition, poor, low effort --w 576 --h 832 --d 2 --l 5.5 --s 40
-```
-
-Lines beginning with `#` are comments. You can specify options for the generated image with options like `--n` after the prompt. The following options can be used:
-
-- `--n`: Negative prompt up to the next option.
-- `--w`: Specifies the width of the generated image.
-- `--h`: Specifies the height of the generated image.
-- `--d`: Specifies the seed of the generated image.
-- `--l`: Specifies the CFG scale of the generated image.
-- `--s`: Specifies the number of steps in the generation.
-
-The prompt weighting such as `( )` and `[ ]` is working.
+A **VAE batch size** above 1 in the GUI is used as the upper limit of the automatic size.
 
 ## Troubleshooting
 
-If you encounter any issues, refer to the troubleshooting steps below.
+- **`sd-scripts/ is empty`** – the clone was made without `--recursive`. Run `git submodule update --init --recursive`.
+- **PyTorch sees no GPU** – `setup.sh` prints what it found. Check the driver (`nvidia-smi`, `rocminfo`), then run
+  `./setup.sh --cuda` (or `--rocm`, `--xpu`) to force the build.
+- **Out of memory while caching latents** – the batch halves itself; set `KOHYA_LATENT_MAX_BATCH=8` to start lower.
+- **Training stops with no visible reason** – the status bar shows the last error line; the full output is in the
+  terminal that runs `launch.sh`.
+- **`No module named tkinter`** – delete `.venv` and run `./setup.sh` again.
+- **Windows: page file errors** – raise the page file size in the Windows system settings.
 
-### Page File Limit
+Bugs go to the [issue tracker][issues], with the terminal output and the saved training `.toml`. Security problems go
+through [SECURITY.md](SECURITY.md), not a public issue.
 
-If you encounter an X error related to the page file, you may need to increase the page file size limit in Windows.
+## Documentation
 
-### No module called tkinter
+- [The GUI in detail](docs/gui_v2.md) – sections, presets, the classic GUI, opening old `.json` configs
+- [LoRA training guide](docs/LoRA/top_level.md) and [LoRA options](docs/LoRA/options.md)
+- [Fine-tuning](docs/Finetuning/top_level.md)
+- [Image folder structure](docs/image_folder_structure.md)
+- Per-platform notes: [Linux](docs/Installation/uv_linux.md), [Windows](docs/Installation/uv_windows.md),
+  [macOS](docs/Installation/uv_macos.md), [Docker](docs/installation_docker.md)
+- The trainers' own options: [sd-scripts docs][sd-scripts-docs]
 
-If you encounter an error indicating that the module `tkinter` is not found, delete the `.venv` folder and run `gui-uv.sh` / `gui-uv.bat` again.
+## Development
 
-## SDXL training
+```sh
+./setup.sh --dev
+uv run pytest -q tests/                              # unit tests, no GPU needed
+uv run pytest -q -m "smoke and cpu" tests/smoke      # 4 real LoRA steps on the CPU
+uv run pytest -q -m browser tests/browser            # GUI tests in headless Chromium
+uv run black --check kohya_gui kohya_gui_v2 trainer_runtime tests
+```
 
-For detailed guidance on SDXL training, please refer to the [official sd-scripts documentation](https://github.com/kohya-ss/sd-scripts/blob/main/docs/train_SDXL-en.md) and relevant sections in our [LoRA Training Guide](docs/LoRA/top_level.md).
-
-## Masked loss
-
-The masked loss is supported in each training script. To enable the masked loss, specify the `--masked_loss` option.
-
-> [!WARNING]
-> The feature is not fully tested, so there may be bugs. If you find any issues, please open an Issue.
-
-ControlNet dataset is used to specify the mask. The mask images should be the RGB images. The pixel value 255 in R channel is treated as the mask (the loss is calculated only for the pixels with the mask), and 0 is treated as the non-mask. The pixel values 0-255 are converted to 0-1 (i.e., the pixel value 128 is treated as the half weight of the loss). See details for the dataset specification in the [LLLite documentation](./docs/train_lllite_README.md#preparing-the-dataset).
-
-## Guides
-
-The following are guides extracted from issues discussions
-
-### Using Accelerate Lora Tab to Select GPU ID
-
-#### Starting Accelerate in GUI
-
-- Open the kohya GUI on your desired port.
-- Open the `Accelerate launch` tab
-- Ensure the Multi-GPU checkbox is unchecked.
-- Set GPU IDs to the desired GPU (like 1).
-
-#### Running Multiple Instances (linux)
-
-- For tracking multiple processes, use separate kohya GUI instances on different ports (e.g., 7860, 7861).
-- Start instances using `nohup ./gui-uv.sh --listen 0.0.0.0 --server_port <port> --headless > log.log 2>&1 &`.
-
-#### Monitoring Processes
-
-- Open each GUI in a separate browser tab.
-- For terminal access, use SSH and tools like `tmux` or `screen`.
-
-For more details, visit the [GitHub issue](https://github.com/bmaltais/kohya_ss/issues/2577).
-
-## Interesting Forks
-
-To finetune HunyuanDiT models or create LoRAs, visit this [fork](https://github.com/Tencent/HunyuanDiT/tree/main/kohya_ss-hydit)
-
-## Contributing
-
-Contributions are welcome! If you'd like to contribute to this project, please consider the following:
-- For bug reports or feature requests, please open an issue on the [GitHub Issues page](https://github.com/bmaltais/kohya_ss/issues).
-- If you'd like to submit code changes, open a pull request against the `dev` branch, not `master`. `master` only moves at a release. See [CONTRIBUTING.md](CONTRIBUTING.md) for the checks to run.
-- For security-related concerns, please refer to our [SECURITY.md](SECURITY.md) file.
+`AGENTS.md` and [CONTRIBUTING.md](CONTRIBUTING.md) describe the code layout and the rules for changes.
 
 ## License
 
-This project is licensed under the Apache License 2.0. See the [LICENSE.md](LICENSE.md) file for details.
+Apache 2.0, see [LICENSE.md](LICENSE.md). Based on [bmaltais/kohya_ss][upstream] and [kohya-ss/sd-scripts][sd-scripts].
 
-## Change History
-
-The upcoming release and the last published release are detailed here. For the full history of published releases, see [GitHub Releases](https://github.com/bmaltais/kohya_ss/releases).
-
-### Upcoming release (dev)
-
-This entry collects what is on the `dev` branch. The version number is set when the release is tagged. For the full list, see the pull requests merged into [`dev`](https://github.com/bmaltais/kohya_ss/pulls?q=is%3Apr+is%3Amerged+base%3Adev).
-
-Nothing yet.
-
-### v28.0.0
-
-**Read before you update**
-- **The new GUI is now the default.** `gui-uv.sh`, `gui-uv.bat` and the Docker image open it. Each tab opens on the settings you need first, you can filter settings by name, and only the settings of the chosen architecture show. See [docs/gui_v2.md](docs/gui_v2.md).
-- **The classic GUI is still there.** Add `--classic`: `gui-uv.bat --classic` or `./gui-uv.sh --classic`. If something is missing or worse in the new GUI, please open an issue.
-- **Your saved `.json` configs open in the new GUI.** It saves `.toml` files, which the classic GUI cannot open. Your `.json` files are not changed.
-- `kohya_gui_v2.py`, the start command of the preview, is gone. Use the normal start command.
-- With `--language`, fewer labels are translated than in the classic GUI, because many labels changed.
-
-**Fixed in the new GUI since the v27.1.0 preview**
-- **Save no longer overwrites a `.json` config you opened.** It writes a `.toml` next to it. In the preview, the `.json` file ended up holding TOML, which neither GUI could open (#3686). To repair such a file, change its extension to `.toml`.
-- It reads your `config.toml` defaults (#3687).
-- It has the Additional parameters box. Opening a `.json` config or preset that uses it dropped those settings (#3688).
-
-**Fixed**
-- Additional parameters and Extra accelerate launch arguments keep a quoted value together (`--name "my run"`) and keep Windows paths as typed (#3688).
-- A Weights & Biases key or Hugging Face token typed in Additional parameters is no longer saved in the config file (#3688). If you shared a config that has one, replace the key.
-- `--debug` shows debug messages again. It had no effect (#3686).
-
-### v27.1.0
-
-See the [v27.1.0 release notes](https://github.com/bmaltais/kohya_ss/releases/tag/v27.1.0).
-
-### v27.0.0
-
-See the [v27.0.0 release notes](https://github.com/bmaltais/kohya_ss/releases/tag/v27.0.0).
-
-### v26.0.0
-
-See the [v26.0.0 release notes](https://github.com/bmaltais/kohya_ss/releases/tag/v26.0.0).
+[sd-scripts]: https://github.com/kohya-ss/sd-scripts
+[sd-scripts-docs]: https://github.com/kohya-ss/sd-scripts/tree/main/docs
+[upstream]: https://github.com/bmaltais/kohya_ss
+[uv]: https://docs.astral.sh/uv/
+[issues]: https://github.com/TheElevatedOne/kohya-ss/issues

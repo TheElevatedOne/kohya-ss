@@ -21,7 +21,7 @@ MAX_RADIO_CHOICES = 4
 SLIDERS = {
     "adaptive_noise_scale": (-1, 1, 0.001),
     "blocks_to_swap": (0, 57, 1),
-    "bucket_reso_steps": (1, 128, 1),
+    "bucket_reso_steps": (8, 256, 8),
     "caption_dropout_rate": (0, 1, 0.01),
     "caption_tag_dropout_rate": (0, 1, 0.01),
     "clip_g_dropout_rate": (0, 1, 0.01),

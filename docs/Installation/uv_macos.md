@@ -1,29 +1,17 @@
-# macOS (Apple Silicon) – Installation (uv method)
+# macOS
 
-`uv` is the only supported install method. Apple Silicon (M-series) Macs are supported, using PyTorch's MPS backend. Intel Macs are not supported.
-
-macOS support is community maintained: some features that need NVIDIA GPUs (`bitsandbytes` 8-bit optimizers, `xformers`) are not available.
+The steps are in the [README](../../README.md#linux-and-macos): `./setup.sh`, then `./launch.sh`.
 
 ## Prerequisites
 
-- **Git** – install with the Xcode command line tools (`xcode-select --install`).
-- **[uv](https://astral.sh/uv)** – `gui-uv.sh` offers to install it for you on first run.
-- **Python** – not needed. `uv` downloads Python 3.11 by itself.
+- An Apple Silicon Mac (M1 or newer). Intel Macs are not supported: there is no PyTorch new enough for them.
+- Git (`xcode-select --install`).
+- Python is not needed: `uv` downloads Python 3.11. `setup.sh` installs `uv` into `~/.local/bin` if it is missing.
 
-## Install and start
+## Notes
 
-```bash
-git clone --recursive https://github.com/bmaltais/kohya_ss.git
-cd kohya_ss
-./gui-uv.sh
-```
-
-On first run `uv` installs `torch 2.14.1` and `torchvision 0.29.1` from PyPI (they must be a matching pair) and everything else from `uv.lock`. See the [Linux guide](uv_linux.md#available-cli-options) for the command line options. Use `--headless` when you run it over SSH.
-
-## Upgrade
-
-```bash
-git pull
-git submodule update --init --recursive
-./gui-uv.sh
-```
+- `setup.sh` installs `torch 2.14.1` with the MPS backend. The `--cuda`, `--rocm` and `--xpu` flags are ignored on macOS.
+- `bitsandbytes` (8-bit optimizers) and `xformers` do not exist for macOS. Pick a 32-bit optimizer such as `AdamW` and
+  SDPA attention.
+- Training on MPS is slower than on a comparable NVIDIA GPU, and some sd-scripts features still assume CUDA. Report what
+  fails in the [issue tracker](https://github.com/TheElevatedOne/kohya-ss/issues).

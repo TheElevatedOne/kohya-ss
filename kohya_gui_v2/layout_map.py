@@ -260,7 +260,8 @@ LAYOUT: dict[str, FieldLayout] = {
         section="advanced",
         row="advanced.class_advanced_training.row_12",
         label="Bucket resolution steps",
-        info=None,
+        info="Bucket sides are multiples of this. SD 1.5/2.x need a multiple of 64; "
+        "SDXL, SD3, Flux and HunyuanImage 32; Lumina and Anima 16.",
     ),
     "bypass_mode": FieldLayout(section="network", row=None, label=None, info=None),
     "byt5": FieldLayout(

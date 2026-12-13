@@ -30,10 +30,8 @@ Part of the GUI front end. No files here belong to `sd-scripts`. This package on
 
 ## Verification
 
-- Unit tests for this package live in `tests/` (run `uv run pytest tests/`); smoke-test new or changed tabs by launching the GUI (`./gui-uv.sh` / `gui-uv.bat`) and exercising the tab.
-- **Launching as an agent (non-interactive/background shell):** use the same invocation as the `gui-uv.*` launcher scripts, not a bare `uv run python kohya_gui.py`:
-  - Cross-platform baseline (matches `gui-uv.sh`): `uv run kohya_gui.py`
-  - Windows (matches `gui-uv.bat`): add `--link-mode=copy --index-strategy unsafe-best-match` before the script name, i.e. `uv run --link-mode=copy --index-strategy unsafe-best-match kohya_gui.py`
+- Unit tests for this package live in `tests/` (run `uv run pytest tests/`); smoke-test new or changed tabs by launching the GUI (`./launch.sh` / `launch.bat`) and exercising the tab.
+- **Launching as an agent (non-interactive/background shell):** run `./launch.sh` (it installs or updates `.venv` first when needed), or `.venv/bin/python kohya_gui.py` once `setup.sh` has run.
   When stdout is piped to a background-process log file (not a TTY), Python buffers it — the `* Running on local URL: ...` line may not appear in the log for a long time even though the server is already up. Don't treat a quiet log as a hang: poll the HTTP endpoint instead (`curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7860/`, expect `200`) rather than grepping the log for the ready banner.
 
 ## Child DOX Index

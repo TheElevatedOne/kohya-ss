@@ -13,12 +13,12 @@ Bug reports, fixes and docs are welcome. Open an issue first for a large change.
 Install [`uv`](https://astral.sh/uv) and [Git](https://git-scm.com/downloads), then clone with the submodule:
 
 ```bash
-git clone --recursive https://github.com/bmaltais/kohya_ss.git
-cd kohya_ss
+git clone --recursive https://github.com/TheElevatedOne/kohya-ss
+cd kohya-ss
 git switch dev
 ```
 
-`uv` downloads Python 3.11 and the dependencies on the first `uv run`. Start the GUI with `./gui-uv.sh` on Linux and macOS, or `gui-uv.bat` on Windows.
+Run `./setup.sh --dev` (`setup.bat --dev` on Windows) to install the dependencies and the test tools, then start the GUI with `./launch.sh` or `launch.bat`.
 
 ## Before you open a pull request
 
