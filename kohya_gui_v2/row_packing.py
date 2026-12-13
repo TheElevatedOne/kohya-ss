@@ -43,6 +43,8 @@ _LONG_TEXT = frozenset(
         "mid_lr_weight",
         "network_args",
         "optimizer_args",
+        "sample_negative_prompt",
+        "sample_prompt_text",
         "sample_prompts",
         "system_prompt",
         "training_comment",

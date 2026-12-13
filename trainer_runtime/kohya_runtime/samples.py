@@ -4,9 +4,13 @@ sd-scripts logs each sample's settings line by line (prompt, width, height, step
 CFG, sampler, seed) and saves a bare PNG. This hook collects those lines, and when
 `sampling.notify_sample_saved(path)` reports the image it:
 
-- writes `<image>.json` next to it (read by the GUI's sample gallery),
-- stores the same settings in the PNG as A1111-style "parameters" text,
+- stores the settings in the PNG: A1111-style "parameters" text (read by
+  A1111, Forge and ComfyUI loaders) and "kohya_sample" JSON (the GUI's gallery),
 - logs one line instead of the eight.
+
+It also gives sd-scripts' samplers a schedule type: a sampler written as
+`<sampler>:<karras|exponential|beta>` (the GUI's "Schedule type") gets the
+scheduler's matching sigma setting.
 """
 
 import json
@@ -118,8 +122,6 @@ def record_sample(path):
             image.save(path, pnginfo=meta)
     except Exception as error:
         logger.debug(f"sample metadata not written into {path}: {error!r}")
-    with open(os.path.splitext(path)[0] + ".json", "w", encoding="utf-8") as f:
-        json.dump(info, f, indent=1, ensure_ascii=False)
 
     when = (
         f"epoch {info['epoch']}" if "epoch" in info else f"step {info.get('step', '?')}"
@@ -141,8 +143,48 @@ def record_sample(path):
     )
 
 
+SIGMA_SCHEDULES = {
+    "karras": "use_karras_sigmas",
+    "exponential": "use_exponential_sigmas",
+    "beta": "use_beta_sigmas",
+}
+
+
+def with_schedule(get_my_scheduler):
+    """Wrap sd-scripts' `get_my_scheduler` to read `<sampler>:<schedule>`."""
+    import inspect
+
+    def wrapper(*args, **kwargs):
+        name = kwargs.get("sample_sampler", args[0] if args else None)
+        schedule = None
+        if isinstance(name, str) and ":" in name:
+            name, schedule = (part.strip() for part in name.split(":", 1))
+            if "sample_sampler" in kwargs:
+                kwargs["sample_sampler"] = name
+            else:
+                args = (name,) + tuple(args[1:])
+        scheduler = get_my_scheduler(*args, **kwargs)
+        flag = SIGMA_SCHEDULES.get((schedule or "").lower())
+        if schedule and flag is None:
+            logger.warning(
+                f"unknown schedule type {schedule!r}: using the sampler's own"
+            )
+        if flag:
+            cls = type(scheduler)
+            if flag in inspect.signature(cls.__init__).parameters:
+                scheduler = cls.from_config(scheduler.config, **{flag: True})
+            else:
+                logger.warning(f"{name} has no {schedule} schedule: using its own")
+        return scheduler
+
+    wrapper.__wrapped__ = get_my_scheduler
+    return wrapper
+
+
 def patch_sampling(module):
     """Hook for `library.sampling`."""
+    if hasattr(module, "get_my_scheduler"):
+        module.get_my_scheduler = with_schedule(module.get_my_scheduler)
     original = module.notify_sample_saved
 
     def notify_sample_saved(path):

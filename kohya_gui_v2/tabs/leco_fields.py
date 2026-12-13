@@ -21,6 +21,7 @@ currently fails immediately with `SystemExit(2)`. v2 must always emit
 TOML key.
 """
 
+from ..sample_prompt_fields import sample_prompt_fields
 from ..accelerate_launch_fields import accelerate_launch_fields
 from ..arch_scope import hide_fields, scope_archs
 from ..fields import FieldRegistry, FieldSpec, Widget
@@ -81,6 +82,7 @@ LECO_REGISTRY = FieldRegistry(
         ready_to_train(
             GUI_ONLY_FIELDS
             + accelerate_launch_fields("leco")
+            + sample_prompt_fields("leco")
             + hide_fields(
                 scope_archs(with_v1_run_coercers(LECO_FIELDS), _ARCH_SCOPES), _NOT_READ
             ),

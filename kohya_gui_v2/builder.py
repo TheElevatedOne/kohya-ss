@@ -11,6 +11,7 @@ from typing import Optional
 
 import gradio as gr
 
+from .sample_prompt_fields import MULTILINE_TEXT
 from .fields import CHOICE_WIDGETS, FieldRegistry, Widget
 
 try:
@@ -102,6 +103,8 @@ def build_components(
                 kwargs["step"] = spec.step
         if spec.placeholder and spec.widget is Widget.TEXTBOX:
             kwargs["placeholder"] = spec.placeholder
+        if spec.widget is Widget.TEXTBOX and spec.name in MULTILINE_TEXT:
+            kwargs["lines"] = 3
         if elem_id_prefix:
             kwargs["elem_id"] = f"{elem_id_prefix}_{spec.name}"
         if elem_classes:

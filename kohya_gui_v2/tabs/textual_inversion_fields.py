@@ -17,6 +17,7 @@ GUI) but neither trainer script accepts it, so it never reaches the run
 config (arch-matrix-textual_inversion.md section 3).
 """
 
+from ..sample_prompt_fields import sample_prompt_fields
 from ..accelerate_launch_fields import accelerate_launch_fields
 from ..additional_parameters_field import additional_parameters_fields
 from ..arch_scope import scope_archs
@@ -68,6 +69,7 @@ TEXTUAL_INVERSION_REGISTRY = FieldRegistry(
         ready_to_train(
             GUI_ONLY_FIELDS
             + accelerate_launch_fields("textual_inversion")
+            + sample_prompt_fields("textual_inversion")
             + additional_parameters_fields("textual_inversion")
             + scope_archs(with_v1_run_coercers(TEXTUAL_INVERSION_FIELDS), _ARCH_SCOPES),
             "textual_inversion",

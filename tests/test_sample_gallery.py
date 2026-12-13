@@ -6,7 +6,7 @@ import os
 import sys
 import time
 
-from PIL import Image
+from PIL import Image, PngImagePlugin
 
 from kohya_gui import appearance, sample_gallery
 
@@ -21,7 +21,7 @@ def _png(path, size=(64, 32)):
     return str(path)
 
 
-def test_trainer_hook_writes_sidecar_and_png_parameters(tmp_path):
+def test_trainer_hook_stores_the_settings_in_the_png(tmp_path):
     collector = samples.SampleSettingsCollector()
     for line in (
         "prompt: a red cube",
@@ -36,7 +36,8 @@ def test_trainer_hook_writes_sidecar_and_png_parameters(tmp_path):
     path = _png(tmp_path / "out_e000003_01_20261213104503.png")
     samples.record_sample(path)
 
-    info = json.loads((tmp_path / "out_e000003_01_20261213104503.json").read_text())
+    assert not list(tmp_path.glob("*.json"))  # nothing next to the image
+    info = sample_gallery.sample_info(path)
     assert info["prompt"] == "a red cube" and info["negative_prompt"] == "blurry"
     assert (info["width"], info["height"]) == (64, 32)  # the real image size
     assert info["steps"] == 6 and info["cfg"] == 7.5 and info["sampler"] == "euler_a"
@@ -51,10 +52,13 @@ def test_trainer_hook_writes_sidecar_and_png_parameters(tmp_path):
 def test_gallery_lists_newest_first_and_falls_back_to_the_file_name(tmp_path):
     old = _png(tmp_path / "x_e000001_00_20261213100000_7.png")
     os.utime(old, (time.time() - 100, time.time() - 100))
-    new = _png(tmp_path / "x_000200_02_20261213100100.png")
-    (tmp_path / "x_000200_02_20261213100100.json").write_text(
-        json.dumps({"prompt": "<b>cat</b>", "width": 64, "height": 32, "step": 200})
+    new = str(tmp_path / "x_000200_02_20261213100100.png")
+    meta = PngImagePlugin.PngInfo()
+    meta.add_text(
+        "kohya_sample",
+        json.dumps({"prompt": "<b>cat</b>", "width": 64, "height": 32, "step": 200}),
     )
+    Image.new("RGB", (64, 32)).save(new, pnginfo=meta)
     found = sample_gallery.list_samples(str(tmp_path))
     assert [os.path.basename(s["file"]) for s in found] == [
         os.path.basename(new),
@@ -85,3 +89,21 @@ def test_appearance_palettes_and_head():
     head = appearance.head_html(Config())
     assert '"accent": "Blue"' in head and '"corners": "Square"' in head
     assert "kohyaSetAppearance" in head
+
+
+def test_schedule_type_sets_the_scheduler_sigmas():
+    from diffusers import DPMSolverMultistepScheduler, EulerAncestralDiscreteScheduler
+
+    def get_my_scheduler(sample_sampler, v_parameterization):
+        cls = {"dpmsolver++": DPMSolverMultistepScheduler}.get(
+            sample_sampler, EulerAncestralDiscreteScheduler
+        )
+        return cls()
+
+    wrapped = samples.with_schedule(get_my_scheduler)
+    karras = wrapped(sample_sampler="dpmsolver++:karras", v_parameterization=False)
+    assert karras.config.use_karras_sigmas
+    plain = wrapped(sample_sampler="dpmsolver++", v_parameterization=False)
+    assert not plain.config.use_karras_sigmas
+    # Euler a has no such setting: it still works, with its own schedule
+    assert isinstance(wrapped("euler_a:karras", False), EulerAncestralDiscreteScheduler)

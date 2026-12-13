@@ -1236,8 +1236,44 @@ LAYOUT: dict[str, FieldLayout] = {
     "sample_prompts": FieldLayout(
         section="samples",
         row="samples.class_sample_images.row_2",
-        label="Sample prompts",
-        info="One prompt per line. Flags: --w width, --h height, --d seed, --l cfg scale, --s steps, --n negative. Edit prompt.txt in samples dir to update live.",
+        label="Extra prompt lines",
+        info="Optional, in sd-scripts' own syntax, after the prompts above: one per line, flags --n negative, --w width, --h height, --s steps, --l CFG, --d seed, --ss sampler (e.g. euler_a:karras), --g guidance, --fs flow shift. Edit prompt.txt in the sample folder to change them during a run.",
+    ),
+    "sample_prompt_text": FieldLayout(
+        section="samples", row="samples.prompt", label=None, info=None
+    ),
+    "sample_negative_prompt": FieldLayout(
+        section="samples", row="samples.negative", label=None, info=None
+    ),
+    "sample_method": FieldLayout(
+        section="samples", row="samples.method", label=None, info=None
+    ),
+    "sample_schedule": FieldLayout(
+        section="samples", row="samples.method", label=None, info=None
+    ),
+    "sample_steps": FieldLayout(
+        section="samples", row="samples.steps", label=None, info=None
+    ),
+    "sample_cfg_scale": FieldLayout(
+        section="samples", row="samples.steps", label=None, info=None
+    ),
+    "sample_width": FieldLayout(
+        section="samples", row="samples.size", label=None, info=None
+    ),
+    "sample_height": FieldLayout(
+        section="samples", row="samples.size", label=None, info=None
+    ),
+    "sample_seed": FieldLayout(
+        section="samples", row="samples.seed", label=None, info=None
+    ),
+    "sample_images_per_prompt": FieldLayout(
+        section="samples", row="samples.seed", label=None, info=None
+    ),
+    "sample_guidance": FieldLayout(
+        section="samples", row="samples.flow", label=None, info=None
+    ),
+    "sample_flow_shift": FieldLayout(
+        section="samples", row="samples.flow", label=None, info=None
     ),
     "sample_sampler": FieldLayout(
         section="samples", row="samples.timing", label="Sample sampler", info=None

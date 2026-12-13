@@ -14,6 +14,7 @@ DreamBooth's sd15/sd2 split -- v2/v_parameterization are universal flags
 here too).
 """
 
+from ..sample_prompt_fields import sample_prompt_fields
 from ..accelerate_launch_fields import accelerate_launch_fields
 from ..additional_parameters_field import additional_parameters_fields
 from ..arch_scope import scope_archs, scope_choices, vae_scope
@@ -61,6 +62,7 @@ FINETUNE_REGISTRY = FieldRegistry(
         ready_to_train(
             GUI_ONLY_FIELDS
             + accelerate_launch_fields("finetune")
+            + sample_prompt_fields("finetune")
             + additional_parameters_fields("finetune")
             + scope_choices(
                 scope_archs(with_v1_run_coercers(FINETUNE_FIELDS), _ARCH_SCOPES)

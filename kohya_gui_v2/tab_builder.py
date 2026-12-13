@@ -66,6 +66,7 @@ from .layout_map import (
 )
 from .legacy_import import import_json
 from .registry import SD_SCRIPTS_BACKEND
+from .sample_prompt_fields import SAMPLES_ORDER, with_composed_prompts
 from .row_packing import pack_rows, sort_specs_for_rows
 from .visibility import (
     field_visibility,
@@ -506,6 +507,16 @@ def build_training_tab(
                         sorted(section_specs, key=lambda s: order.index(s.name)),
                         ignore_row_keys=True,
                     )
+                elif section == "samples":
+                    # The txt2img-style settings first, in SAMPLES_ORDER.
+                    def samples_key(spec, order=SAMPLES_ORDER):
+                        if spec.name in order:
+                            return order.index(spec.name)
+                        return len(order)
+
+                    section_rows = pack_rows(
+                        sorted(sort_specs_for_rows(section_specs), key=samples_key)
+                    )
                 else:
                     # Cluster shared row keys before packing (registry order is alpha)
                     section_rows = pack_rows(sort_specs_for_rows(section_specs))
@@ -882,6 +893,15 @@ def build_training_tab(
         if problem:
             gr.Warning(problem)
             return gr.Button(), gr.Button(), gr.Textbox()
+        # The sample settings become prompt lines ahead of the extra ones.
+        values = with_composed_prompts(values)
+        if values.get("sample_prompt_text", "").strip() and not (
+            values.get("sample_every_n_epochs") or values.get("sample_every_n_steps")
+        ):
+            gr.Warning(
+                "A sample prompt is set but no 'Sample every n epochs/steps': "
+                "no samples will be made."
+            )
         run_config = build_run_config(
             registry,
             values,

@@ -14,6 +14,7 @@ architecture keys sharing one script and one gap-analysis section, since
 which script runs (matrix line 16).
 """
 
+from ..sample_prompt_fields import sample_prompt_fields
 from ..accelerate_launch_fields import accelerate_launch_fields
 from ..additional_parameters_field import additional_parameters_fields
 from ..arch_scope import scope_archs, vae_scope
@@ -61,6 +62,7 @@ DREAMBOOTH_REGISTRY = FieldRegistry(
         ready_to_train(
             GUI_ONLY_FIELDS
             + accelerate_launch_fields("dreambooth")
+            + sample_prompt_fields("dreambooth")
             + additional_parameters_fields("dreambooth")
             + scope_archs(with_v1_run_coercers(DREAMBOOTH_FIELDS), _ARCH_SCOPES),
             "dreambooth",

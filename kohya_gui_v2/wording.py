@@ -93,6 +93,10 @@ KEEP_CASE = frozenset(w for value in ACRONYMS.values() for w in value.split())
 # The label of a field the generic rule cannot fix: a raw argument name, or a
 # name whose words need rewording.
 LABELS = {
+    "sample_cfg_scale": "CFG scale",
+    "sample_guidance": "Guidance",
+    "sample_flow_shift": "Flow shift",
+    "sample_sampler": "Default sampler (extra lines without --ss)",
     "v2": "Stable Diffusion 2 model",
     "v_parameterization": "V-parameterization",
     "highvram": "High VRAM mode",

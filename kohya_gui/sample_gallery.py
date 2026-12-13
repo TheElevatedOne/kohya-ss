@@ -1,8 +1,8 @@
 """The sample images of the running training, with their settings.
 
 The trainer saves samples to `<output_dir>/sample/`; trainer_runtime's sampling
-hook writes each one's settings to `<image>.json`. Without the sidecar (hooks
-off) the epoch, index and seed come from the file name.
+hook stores each one's settings in the PNG. Without them (hooks off) the
+epoch, index and seed come from the file name.
 """
 
 import html
@@ -20,12 +20,17 @@ MAX_SHOWN = 48
 
 
 def sample_info(path: str) -> dict:
-    sidecar = os.path.splitext(path)[0] + ".json"
+    """The settings stored in the PNG by trainer_runtime's sampling hook, or
+    (hooks off) the epoch, index and seed from the file name."""
     info = {}
     try:
-        with open(sidecar, encoding="utf-8") as f:
-            info = json.load(f)
-    except (OSError, ValueError):
+        from PIL import Image
+
+        with Image.open(path) as image:
+            info = json.loads(image.text.get("kohya_sample", "{}"))
+    except (OSError, ValueError, AttributeError):
+        info = {}
+    if not info:
         match = _FILENAME.search(os.path.basename(path))
         if match:
             info = {k: int(v) for k, v in match.groupdict().items() if v is not None}

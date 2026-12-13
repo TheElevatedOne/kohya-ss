@@ -10,6 +10,7 @@ from dataclasses import replace
 
 from kohya_gui.lora_gui import LORA_TYPES_MODULE_DROPOUT, LORA_TYPES_RANK_DROPOUT
 
+from ..sample_prompt_fields import sample_prompt_fields
 from ..accelerate_launch_fields import accelerate_launch_fields
 from ..additional_parameters_field import additional_parameters_fields
 from ..arch_scope import scope_archs, scope_choices, vae_scope
@@ -809,6 +810,7 @@ LORA_REGISTRY = FieldRegistry(
         ready_to_train(
             GUI_ONLY_FIELDS
             + accelerate_launch_fields("lora")
+            + sample_prompt_fields("lora")
             + additional_parameters_fields("lora")
             + _with_spec_changes(
                 scope_choices(
