@@ -2195,7 +2195,7 @@ ANIMA_LLLITE_FIELDS = [
         widget=Widget.NUMBER,
         default=1,
         label="VAE batch size",
-        info="batch size for caching latents",
+        info="0 = automatic: sized per bucket from free VRAM. A value above 1 is the upper limit.",
         archs=None,
         training_types=frozenset({"anima_lllite"}),
         group="advanced",

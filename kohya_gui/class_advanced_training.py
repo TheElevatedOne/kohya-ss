@@ -494,6 +494,7 @@ class AdvancedTraining:
             )
             self.vae_batch_size = gr.Slider(
                 label="VAE batch size",
+                info="0 = automatic: sized per bucket from free VRAM. A value above 1 is the upper limit.",
                 minimum=0,
                 maximum=32,
                 value=self.config.get("advanced.vae_batch_size", 0),

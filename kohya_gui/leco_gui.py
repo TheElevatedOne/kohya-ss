@@ -378,11 +378,11 @@ def train_model(
 
     log.info("Start training LECO ...")
 
-    log.info("Validating lr scheduler arguments...")
+    log.debug("Validating lr scheduler arguments...")
     if not validate_args_setting(lr_scheduler_args):
         return TRAIN_BUTTON_VISIBLE
 
-    log.info("Validating optimizer arguments...")
+    log.debug("Validating optimizer arguments...")
     if not validate_args_setting(optimizer_args):
         return TRAIN_BUTTON_VISIBLE
 

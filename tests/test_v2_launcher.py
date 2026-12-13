@@ -219,3 +219,13 @@ def test_v2_ui_has_settings_and_about_tabs(tmp_path):
     ]
     assert "kohya_ss GUI release v-test" in texts
     assert "# Readme text" in texts
+
+
+def test_window_flag_keeps_the_server_thread_free_and_skips_the_browser():
+    parser = v2.initialize_arg_parser()
+    kwargs = vars(parser.parse_args(["--window", "--inbrowser"]))
+    params = launcher_common.build_launch_params(kwargs, [], {})
+    assert params["prevent_thread_lock"] is True
+    assert params["inbrowser"] is False
+    plain = launcher_common.build_launch_params(vars(parser.parse_args([])), [], {})
+    assert "prevent_thread_lock" not in plain

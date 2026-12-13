@@ -321,7 +321,7 @@ def check_if_model_exist(
     bool: True if the model already exists and the user chooses not to overwrite it, otherwise False.
     """
     if headless:
-        log.info(
+        log.debug(
             "Headless mode, skipping verification if model already exist... if model already exist it will be overwritten..."
         )
         return False
@@ -1544,7 +1544,7 @@ def verify_image_folder_pattern(
         return True
 
     folder_path = str(folder_path).strip()
-    log.info(f"Verifying image folder pattern of {folder_path}...")
+    log.debug(f"Verifying image folder pattern of {folder_path}...")
 
     parent_hint = (
         f"{label} must be the parent of folders named <repeats>_<name> "
@@ -1585,11 +1585,11 @@ def verify_image_folder_pattern(
 
     if non_matching:
         log.warning(
-            f"...ignoring non-matching subfolders under {folder_path}: "
+            f"Ignoring subfolders without a <repeats>_ prefix in {folder_path}: "
             f"{', '.join(non_matching)}"
         )
 
-    log.info(f"...valid ({len(matching)} concept folder(s))")
+    log.debug(f"...valid ({len(matching)} concept folder(s))")
     return True
 
 
@@ -1753,7 +1753,7 @@ def validate_file_path(file_path: str) -> bool:
     if not os.path.isfile(file_path):
         log.error(f"{msg} FAILED: does not exist")
         return False
-    log.info(f"{msg} SUCCESS")
+    log.debug(f"{msg} SUCCESS")
     return True
 
 
@@ -1768,7 +1768,7 @@ def validate_folder_path(
     if not os.path.isdir(folder_path):
         if create_if_not_exists:
             os.makedirs(folder_path)
-            log.info(f"{msg} SUCCESS")
+            log.debug(f"{msg} SUCCESS")
             return True
         else:
             log.error(f"{msg} FAILED: does not exist")
@@ -1776,7 +1776,7 @@ def validate_folder_path(
     if can_be_written_to and not os.access(folder_path, os.W_OK):
         log.error(f"{msg} FAILED: is not writable.")
         return False
-    log.info(f"{msg} SUCCESS")
+    log.debug(f"{msg} SUCCESS")
     return True
 
 
@@ -1804,7 +1804,7 @@ def require_writable_directory(
         if not os.path.isdir(folder_path):
             if create_if_not_exists:
                 os.makedirs(folder_path)
-                log.info(f"{msg} SUCCESS (created)")
+                log.debug(f"{msg} SUCCESS (created)")
                 return True
             fail = f"{label} does not exist: {folder_path}"
             log.error(fail)
@@ -1821,7 +1821,7 @@ def require_writable_directory(
         output_message(msg=fail, headless=headless)
         return False
 
-    log.info(f"{msg} SUCCESS")
+    log.debug(f"{msg} SUCCESS")
     return True
 
 
@@ -1870,7 +1870,7 @@ def validate_toml_file(file_path: str) -> bool:
     except Exception:
         log.error(f"{msg} FAILED: is not a valid toml file.")
         return False
-    log.info(f"{msg} SUCCESS")
+    log.debug(f"{msg} SUCCESS")
     return True
 
 
@@ -1890,9 +1890,9 @@ def validate_model_path(pretrained_model_name_or_path: str) -> bool:
 
     # Check if it matches the Hugging Face model pattern
     if re.match(r"^[\w-]+\/[\w-]+$", pretrained_model_name_or_path):
-        log.info(f"{msg} SKIPPING: huggingface.co model")
+        log.debug(f"{msg} SKIPPING: huggingface.co model")
     elif pretrained_model_name_or_path in default_models:
-        log.info(f"{msg} SUCCESS")
+        log.debug(f"{msg} SUCCESS")
     else:
         # If not one of the default models, check if it's a valid local path
         if not validate_file_path(
@@ -1978,9 +1978,19 @@ def validate_args_setting(input_string):
 
 def setup_environment():
     env = os.environ.copy()
-    env["PYTHONPATH"] = (
-        rf"{scriptdir}{os.pathsep}{scriptdir}/sd-scripts{os.pathsep}{env.get('PYTHONPATH', '')}"
+    # trainer_runtime/ holds a sitecustomize.py that patches the sd-scripts trainers
+    # at import time: compact console output and faster latent caching.
+    env["PYTHONPATH"] = os.pathsep.join(
+        [
+            rf"{scriptdir}/trainer_runtime",
+            scriptdir,
+            rf"{scriptdir}/sd-scripts",
+            env.get("PYTHONPATH", ""),
+        ]
     )
+    if sys.stdout is not None and sys.stdout.isatty():
+        # The child's output goes through a pipe to this terminal: keep its colours.
+        env.setdefault("KOHYA_LOG_COLOR", "1")
     env["TF_ENABLE_ONEDNN_OPTS"] = "0"
     # Quiet TensorFlow C++ INFO (oneDNN notices) if TF is installed (WD14 Keras path).
     env.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")

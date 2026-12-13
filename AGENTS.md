@@ -72,4 +72,5 @@ Playbooks in `.claude/skills/<name>/SKILL.md`. Claude Code loads them by name. A
 - `tools/AGENTS.md`: standalone CLI utility scripts (extraction, conversion, captioning)
 - `docs/AGENTS.md`: feature guides and localized documentation
 - `tests/AGENTS.md`: pytest regression suite
+- `trainer_runtime/`: `sitecustomize.py` + `kohya_runtime/`, put on the trainers' PYTHONPATH by `setup_environment()`. Import hooks patch sd-scripts at run time (compact console, VRAM-sized threaded latent caching) without editing the submodule. Each patch must fail soft; `KOHYA_RUNTIME_HOOKS=0` turns them off. Tests: `tests/test_trainer_runtime.py`.
 - `sd-scripts/`: upstream submodule, out of scope for a local AGENTS.md (do not create one)

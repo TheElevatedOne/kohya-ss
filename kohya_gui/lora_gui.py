@@ -832,70 +832,25 @@ def open_configuration(
     return tuple(values)
 
 
-def get_effective_lr_messages(
+def describe_effective_lrs(
     main_lr_val: float,
-    text_encoder_lr_val: float,  # Value from the 'Text Encoder learning rate' GUI field
-    unet_lr_val: float,  # Value from the 'Unet learning rate' GUI field
-    t5xxl_lr_val: float,  # Value from the 'T5XXL learning rate' GUI field
-) -> list[str]:
-    messages = []
-    # Format LRs to scientific notation with 2 decimal places for readability
-    f_main_lr = f"{main_lr_val:.2e}"
-    f_te_lr = f"{text_encoder_lr_val:.2e}"
-    f_unet_lr = f"{unet_lr_val:.2e}"
-    f_t5_lr = f"{t5xxl_lr_val:.2e}"
+    text_encoder_lr_val: float,
+    unet_lr_val: float,
+    t5xxl_lr_val: float,
+) -> str:
+    """One log line with the learning rates the GUI passes to sd-scripts.
 
-    messages.append("Effective Learning Rate Configuration (based on GUI settings):")
-    messages.append(f"  - Main LR (for optimizer & fallback): {f_main_lr}")
-
-    # --- Text Encoder (Primary/CLIP) LR ---
-    # If text_encoder_lr_val (from GUI) is non-zero, it's used. Otherwise, main_lr_val is the fallback.
-    effective_clip_lr_str = f_main_lr
-    clip_lr_source_msg = "(Fallback to Main LR)"
-    if text_encoder_lr_val != 0.0:
-        effective_clip_lr_str = f_te_lr
-        clip_lr_source_msg = "(Specific Value)"
-    messages.append(
-        f"  - Text Encoder (Primary/CLIP) Effective LR: {effective_clip_lr_str} {clip_lr_source_msg}"
-    )
-
-    # --- Text Encoder (T5XXL, if applicable) LR ---
-    # Logic based on how text_encoder_lr_list is formed in train_model for sd-scripts:
-    # 1. If t5xxl_lr_val is non-zero, it's used for T5.
-    # 2. Else, if text_encoder_lr_val (primary TE LR) is non-zero, it's used for T5.
-    # 3. Else (both primary TE LR and specific T5XXL LR are zero), T5 uses main_lr_val.
-    effective_t5_lr_str = f_main_lr  # Default fallback
-    t5_lr_source_msg = "(Fallback to Main LR)"
-
-    if t5xxl_lr_val != 0.0:
-        effective_t5_lr_str = f_t5_lr
-        t5_lr_source_msg = "(Specific T5XXL Value)"
-    elif text_encoder_lr_val != 0.0:  # No specific T5 LR, but main TE LR is set
-        effective_t5_lr_str = f_te_lr  # T5 inherits from the primary TE LR setting
-        t5_lr_source_msg = "(Inherited from Primary TE LR)"
-    # If both t5xxl_lr_val and text_encoder_lr_val are 0.0, effective_t5_lr_str remains f_main_lr.
-
-    # The message for T5XXL LR is always added for completeness, indicating its potential value.
-    # Users should understand it's relevant only if their model architecture uses a T5XXL text encoder.
-    messages.append(
-        f"  - Text Encoder (T5XXL, if applicable) Effective LR: {effective_t5_lr_str} {t5_lr_source_msg}"
-    )
-
-    # --- U-Net LR ---
-    # If unet_lr_val (from GUI) is non-zero, it's used. Otherwise, main_lr_val is the fallback.
-    effective_unet_lr_str = f_main_lr
-    unet_lr_source_msg = "(Fallback to Main LR)"
-    if unet_lr_val != 0.0:
-        effective_unet_lr_str = f_unet_lr
-        unet_lr_source_msg = "(Specific Value)"
-    messages.append(
-        f"  - U-Net Effective LR: {effective_unet_lr_str} {unet_lr_source_msg}"
-    )
-
-    messages.append(
-        "Note: These LRs reflect the GUI's direct settings. Advanced options in sd-scripts (e.g., block LRs, LoRA+) can further modify rates for specific layers."
-    )
-    return messages
+    A zero TE or U-Net LR falls back to the main LR; T5XXL falls back to the TE LR,
+    then to the main LR. Block LRs and LoRA+ can still change them per layer.
+    """
+    te_lr = text_encoder_lr_val or main_lr_val
+    unet_lr = unet_lr_val or main_lr_val
+    text = f"Learning rates: U-Net {unet_lr:.2e}, text encoder {te_lr:.2e}"
+    if t5xxl_lr_val:
+        text += f", T5XXL {t5xxl_lr_val:.2e}"
+    if unet_lr != main_lr_val or te_lr != main_lr_val:
+        text += f" (main {main_lr_val:.2e})"
+    return text
 
 
 # Stock LoRA defaults (v24-style): train both UNet and text encoder unless the
@@ -1454,11 +1409,11 @@ def train_model(
 
     log.info(f"Start training LoRA {LoRA_type} ...")
 
-    log.info("Validating lr scheduler arguments...")
+    log.debug("Validating lr scheduler arguments...")
     if not validate_args_setting(lr_scheduler_args):
         return TRAIN_BUTTON_VISIBLE
 
-    log.info("Validating optimizer arguments...")
+    log.debug("Validating optimizer arguments...")
     if not validate_args_setting(optimizer_args):
         return TRAIN_BUTTON_VISIBLE
 
@@ -1684,12 +1639,10 @@ def train_model(
     # Calculate lr_warmup_steps (coerce str/None from Gradio/config — GH #3455)
     lr_warmup_steps = resolve_lr_warmup_steps(lr_warmup, lr_warmup_steps)
 
-    log.info(f"Train batch size: {train_batch_size}")
-    log.info(f"Gradient accumulation steps: {gradient_accumulation_steps}")
-    log.info(f"Epoch: {epoch}")
-    log.info(max_train_steps_info)
-    log.info(f"stop_text_encoder_training = {stop_text_encoder_training}")
-    log.info(f"lr_warmup_steps = {lr_warmup_steps}")
+    log.info(
+        f"Batch size {train_batch_size} x {gradient_accumulation_steps} accumulation, "
+        f"{epoch} epochs, warmup {lr_warmup_steps}. {max_train_steps_info}"
+    )
 
     accelerate_path = get_executable_path("accelerate")
     if accelerate_path == "":
@@ -2027,12 +1980,11 @@ def train_model(
     unet_lr_float = float(unet_lr) if unet_lr is not None else 0.0
     t5xxl_lr_float = float(t5xxl_lr) if t5xxl_lr is not None else 0.0
 
-    # Log effective learning rate messages
-    lr_messages = get_effective_lr_messages(
-        learning_rate_float, text_encoder_lr_float, unet_lr_float, t5xxl_lr_float
+    log.info(
+        describe_effective_lrs(
+            learning_rate_float, text_encoder_lr_float, unet_lr_float, t5xxl_lr_float
+        )
     )
-    for message in lr_messages:
-        log.info(message)
 
     # Determine the training configuration based on learning rate values
     # Sets flags for training specific components based on the provided learning rates.

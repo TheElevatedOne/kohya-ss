@@ -698,11 +698,11 @@ def train_model(
 
     log.info("Start training Dreambooth...")
 
-    log.info("Validating lr scheduler arguments...")
+    log.debug("Validating lr scheduler arguments...")
     if not validate_args_setting(lr_scheduler_args):
         return TRAIN_BUTTON_VISIBLE
 
-    log.info("Validating optimizer arguments...")
+    log.debug("Validating optimizer arguments...")
     if not validate_args_setting(optimizer_args):
         return TRAIN_BUTTON_VISIBLE
 
@@ -868,11 +868,10 @@ def train_model(
     # Calculate lr_warmup_steps (coerce str/None from Gradio/config — GH #3455)
     lr_warmup_steps = resolve_lr_warmup_steps(lr_warmup, lr_warmup_steps)
 
-    log.info(f"Train batch size: {train_batch_size}")
-    log.info(f"Gradient accumulation steps: {gradient_accumulation_steps}")
-    log.info(f"Epoch: {epoch}")
-    log.info(max_train_steps_info)
-    log.info(f"lr_warmup_steps = {lr_warmup_steps}")
+    log.info(
+        f"Batch size {train_batch_size} x {gradient_accumulation_steps} accumulation, "
+        f"{epoch} epochs, warmup {lr_warmup_steps}. {max_train_steps_info}"
+    )
 
     accelerate_path = get_executable_path("accelerate")
     if accelerate_path == "":

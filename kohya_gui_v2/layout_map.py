@@ -1675,7 +1675,7 @@ LAYOUT: dict[str, FieldLayout] = {
         section="advanced",
         row="advanced.class_advanced_training.row_18",
         label="VAE batch size",
-        info=None,
+        info="0 = automatic: sized per bucket from free VRAM. A value above 1 is the upper limit.",
     ),
     "vae_chunk_size": FieldLayout(
         section="advanced",

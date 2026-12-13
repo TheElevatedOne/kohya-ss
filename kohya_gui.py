@@ -174,7 +174,9 @@ def UI(**kwargs):
     )
 
     launch_ui(
-        ui_interface, build_launch_params(kwargs, config.allowed_paths, shell_params)
+        ui_interface,
+        build_launch_params(kwargs, config.allowed_paths, shell_params),
+        window=kwargs.get("window", False),
     )
 
 

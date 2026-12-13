@@ -86,6 +86,8 @@ Without the script, the equivalent commands are `uv run --no-default-groups --gr
   --server_port SERVER_PORT
                         Port to run the server listener on
   --inbrowser           Open in browser
+  --window              Open the GUI in its own window (needs the system Python with
+                        PyGObject and WebKit2GTK 4.1); closing it stops the server
   --share               Share the gradio UI
   --headless            Remote/SSH: hide local file pickers; skip overwrite dialog
   --language LANGUAGE   Set custom language

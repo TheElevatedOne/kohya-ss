@@ -68,6 +68,14 @@ def initialize_arg_parser() -> argparse.ArgumentParser:
         "--server_port", type=int, default=0, help="Port to run the server listener on"
     )
     parser.add_argument("--inbrowser", action="store_true", help="Open in browser")
+    parser.add_argument(
+        "--window",
+        action="store_true",
+        help=(
+            "Open the GUI in its own window (system Python with GTK 3 + WebKit2GTK 4.1); "
+            "closing the window stops the server and any running job"
+        ),
+    )
     parser.add_argument("--share", action="store_true", help="Share the gradio UI")
     parser.add_argument(
         "--headless",
@@ -140,7 +148,9 @@ def build_launch_params(kwargs: dict, allowed_paths, shell_params: dict) -> dict
         "server_port": (
             kwargs.get("server_port", 0) if kwargs.get("server_port", 0) > 0 else None
         ),
-        "inbrowser": kwargs.get("inbrowser", False),
+        "inbrowser": kwargs.get("inbrowser", False) and not kwargs.get("window"),
+        # --window: launch() returns at once and run_in_window() keeps the process alive.
+        "prevent_thread_lock": kwargs.get("window") or None,
         "share": (
             False if kwargs.get("do_not_share", False) else kwargs.get("share", False)
         ),
@@ -233,7 +243,9 @@ def install_local_startup_check(
     networking.url_ok = url_ok
 
 
-def launch_ui(ui_interface: gr.Blocks, launch_params: dict) -> None:
+def launch_ui(
+    ui_interface: gr.Blocks, launch_params: dict, window: bool = False
+) -> None:
     """Warn on exposure, make the local startup requests proxy-proof, then launch."""
     warn_if_exposed(launch_params)
     # Gradio's requests to its own address must not go through an HTTP proxy
@@ -247,3 +259,35 @@ def launch_ui(ui_interface: gr.Blocks, launch_params: dict) -> None:
         ui_interface.launch(**launch_params)
     finally:
         restore_proxy_env()
+    if window:
+        run_in_window(ui_interface)
+
+
+def run_in_window(ui_interface: gr.Blocks) -> None:
+    """Show the UI in its own window; closing it stops the server and any running job."""
+    import contextlib
+    import threading
+
+    import psutil
+
+    from .webview_window import open_window
+
+    closed = threading.Event()
+    window = open_window(ui_interface.local_url, "Kohya's GUI", "kohya-ss", closed.set)
+    try:
+        while not closed.wait(1):
+            pass
+    except KeyboardInterrupt:
+        window.terminate()
+    children = [
+        c for c in psutil.Process().children(recursive=True) if c.pid != window.pid
+    ]
+    for child in children:
+        with contextlib.suppress(psutil.Error):
+            child.terminate()
+    _, alive = psutil.wait_procs(children, timeout=10)
+    for child in alive:
+        with contextlib.suppress(psutil.Error):
+            child.kill()
+    ui_interface.close()
+    os._exit(0)
