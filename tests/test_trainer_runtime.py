@@ -305,9 +305,11 @@ def test_sitecustomize_patches_sd_scripts_on_import():
 
     code = (
         "import library.dataset as d, library.caching as c, library.utils as u;"
+        "import library.sampling as s;"
         "print(hasattr(d.BaseDataset.new_cache_latents, '__wrapped__'),"
         " hasattr(c.load_images_and_masks_for_caching, '__wrapped__'),"
-        " hasattr(u.setup_logging, '__wrapped__'))"
+        " hasattr(u.setup_logging, '__wrapped__'),"
+        " hasattr(s.notify_sample_saved, '__wrapped__'))"
     )
     env = common_gui.setup_environment()
     out = subprocess.run(
@@ -317,7 +319,7 @@ def test_sitecustomize_patches_sd_scripts_on_import():
         text=True,
         cwd=_repo_root,
     )
-    assert out.stdout.split() == ["True", "True", "True"], out.stderr[-2000:]
+    assert out.stdout.split() == ["True"] * 4, out.stderr[-2000:]
     env["KOHYA_RUNTIME_HOOKS"] = "0"
     out = subprocess.run(
         [sys.executable, "-c", code],
@@ -326,4 +328,4 @@ def test_sitecustomize_patches_sd_scripts_on_import():
         text=True,
         cwd=_repo_root,
     )
-    assert out.stdout.split() == ["False", "False", "False"], out.stderr[-2000:]
+    assert out.stdout.split() == ["False"] * 4, out.stderr[-2000:]

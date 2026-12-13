@@ -1,17 +1,21 @@
 import codecs
+import itertools
+import json
 import collections
 import subprocess
 import sys
 import threading
 import time
-from typing import BinaryIO, Deque, Optional, TextIO, Tuple
+from typing import BinaryIO, Callable, Deque, Dict, List, Optional, TextIO, Tuple
 
 import gradio as gr
+from gradio.context import get_blocks_context
 import psutil
 
 from .common_gui import output_message
 from .custom_logging import setup_logging
 from .redaction import redact_command
+from .training_status import TrainingStatus
 
 # Set up logging
 log = setup_logging()
@@ -47,6 +51,7 @@ def drain_stream_to_buffer(
     buffer: Deque[str],
     *,
     dest: Optional[TextIO] = None,
+    on_frame: Optional[Callable[[str, bool], None]] = None,
 ) -> None:
     """Read bytes from ``stream`` into ``buffer`` by line, echoing to ``dest``.
 
@@ -74,7 +79,12 @@ def drain_stream_to_buffer(
                 pass
         *lines, pending = (pending + text).split("\n")
         for line in lines:
-            buffer.append(line.rstrip("\r").rsplit("\r", 1)[-1])
+            line = line.rstrip("\r").rsplit("\r", 1)[-1]
+            buffer.append(line)
+            if on_frame is not None:
+                on_frame(line, False)
+        if on_frame is not None and pending.strip("\r"):
+            on_frame(pending.rstrip("\r").rsplit("\r", 1)[-1], True)
         # A long-lived tqdm bar sends many \r frames and no \n: keep only the
         # last frame (and any trailing \r, so a \r\n split across reads works).
         cut = pending.rstrip("\r").rfind("\r")
@@ -147,14 +157,87 @@ def kill_process_tree(pid: int) -> bool:
     return False
 
 
+_executor_ids = itertools.count()
+# id(root Blocks) -> the executors built in it
+_executors: Dict[int, List["CommandExecutor"]] = {}
+
+# Applies the poll's JSON to the page: the status lines and the Start/Stop
+# enabled state. Done in the browser, not as component updates: an update
+# marks its components pending, which restyles the whole (large) form.
+_APPLY_STATUS_JS = """
+(text) => {
+    let data = {};
+    try { data = JSON.parse(text || "{}"); } catch (e) { return []; }
+    for (const [key, s] of Object.entries(data)) {
+        const host = document.getElementById(`kohya-status-${key}`);
+        if (host && host.dataset.kohyaHtml !== s.html) {
+            const target = host.querySelector(".prose") || host;
+            target.innerHTML = s.html;
+            host.dataset.kohyaHtml = s.html;
+        }
+        const start = document.querySelector(`#kohya-start-${key}`);
+        if (start) start.disabled = s.running;
+        const stop = document.querySelector(`#kohya-stop-${key}`);
+        if (stop) stop.disabled = !s.running;
+    }
+    return [];
+}
+"""
+
+
+def install_status_poll(interval: float = 1.0) -> None:
+    """One poll for the whole page, every `interval` seconds: the training
+    status of every tab, and new sample images. Call it last, inside the Blocks
+    whose tabs built the CommandExecutors."""
+    blocks = get_blocks_context()
+    if blocks is None:
+        return
+    executors = _executors.get(id(blocks.root_block), [])
+    if not executors:
+        return
+    status_json = gr.Textbox(visible=False)
+    viewers = [e for e in executors if e.samples is not None]
+    signatures = [e.samples.signature for e in viewers]
+
+    def poll(shown, *shown_signatures):
+        text = json.dumps({e.key: e.snapshot() for e in executors}, sort_keys=True)
+        out = [text if text != shown else gr.skip()]
+        for executor, previous in zip(viewers, shown_signatures):
+            signature = executor.samples.current_signature(
+                executor.sample_dir, executor.status.started
+            )
+            out.append(signature if signature != previous else gr.skip())
+        return out
+
+    gr.Timer(interval).tick(
+        poll,
+        inputs=[status_json] + signatures,
+        outputs=[status_json] + signatures,
+        show_progress="hidden",
+        queue=False,
+    )
+    # Browser-side only, and only when something changed.
+    status_json.change(fn=None, inputs=[status_json], outputs=None, js=_APPLY_STATUS_JS)
+
+
 class CommandExecutor:
     """
     A class to execute and manage commands.
     """
 
-    def __init__(self, headless: bool = False):
+    def __init__(
+        self,
+        headless: bool = False,
+        status_html: Optional[gr.HTML] = None,
+        samples: Optional["SampleViewer"] = None,
+    ):
         """
         Initialize the CommandExecutor.
+
+        status_html: where to show the live training status. Without one, the
+        status line is put above the buttons.
+        samples: a SampleViewer that shows the run's sample images; the caller
+        sets `sample_dir` before starting a run.
         """
         self.headless = headless
         self.process = None
@@ -163,15 +246,45 @@ class CommandExecutor:
             maxlen=_DEFAULT_LOG_TAIL_LINES
         )
         self._tee_thread: Optional[threading.Thread] = None
+        self.status = TrainingStatus()
+        self.samples = samples
+        self.sample_dir: Optional[str] = None
+
+        # The status line and the buttons get ids that the page-wide poll
+        # (install_status_poll) finds them by.
+        self.key = f"run{next(_executor_ids)}"
+        if status_html is None:
+            status_html = gr.HTML(elem_classes=["kohya-run-status-host"])
+        status_html.value = self.status.render_html()
+        status_html.elem_id = f"kohya-status-{self.key}"
+        self.status_html = status_html
 
         with gr.Row():
-            self.button_run = gr.Button("Start training", variant="primary")
+            self.button_run = gr.Button(
+                "Start training",
+                variant="primary",
+                elem_id=f"kohya-start-{self.key}",
+            )
 
             self.button_stop_training = gr.Button(
                 "Stop training",
                 visible=self.process is not None or headless,
                 variant="stop",
+                elem_id=f"kohya-stop-{self.key}",
             )
+
+        blocks = get_blocks_context()
+        if blocks is not None:  # not when built outside a UI (tests, scripts)
+            _executors.setdefault(id(blocks.root_block), []).append(self)
+
+    def snapshot(self) -> dict:
+        """What the page shows for this executor; also notices an exit that no
+        `wait_for_training_to_end` saw (the page was closed)."""
+        running = self.is_running()
+        if not running and self.status.state == "running":
+            returncode = self.process.poll() if self.process is not None else None
+            self.status.finish(returncode, self._stopped_by_user)
+        return {"html": self.status.render_html(), "running": running}
 
     def execute_command(self, run_cmd: str, **kwargs):
         """
@@ -202,6 +315,7 @@ class CommandExecutor:
                 popen_kwargs["stderr"] = subprocess.STDOUT
 
             # Execute the command securely
+            self.status.reset(running=True)
             self.process = subprocess.Popen(run_cmd, **popen_kwargs)
             log.debug("Command executed.")
 
@@ -209,7 +323,7 @@ class CommandExecutor:
                 self._tee_thread = threading.Thread(
                     target=drain_stream_to_buffer,
                     args=(self.process.stdout, self._output_lines),
-                    kwargs={"dest": sys.stdout},
+                    kwargs={"dest": sys.stdout, "on_frame": self.status.feed},
                     name="command-executor-tee",
                     daemon=True,
                 )
@@ -253,6 +367,7 @@ class CommandExecutor:
             if returncode is None:
                 returncode = self.process.returncode
 
+        self.status.finish(returncode, self._stopped_by_user)
         include_tail = returncode not in (None, 0) and not self._stopped_by_user
         log_tail = self._collect_log_tail() if include_tail else ""
         level, message = summarize_training_end(

@@ -3,6 +3,8 @@ import contextlib
 import gradio as gr
 
 from kohya_gui.about_gui import about_tab
+from kohya_gui.appearance import head_html as appearance_head_html
+from kohya_gui.class_command_executor import install_status_poll
 from kohya_gui.class_gui_config import KohyaSSGUIConfig
 from kohya_gui.class_lora_tab import LoRATools
 from kohya_gui.custom_logging import setup_logging
@@ -81,6 +83,8 @@ document.addEventListener("focusin", labelBrowseButton, true);
         f"window.KOHYA_INFO_TOOLTIP_ENABLED = {str(bool(enable_info_tooltip)).lower()};"
         f"</script>"
         f'<script type="text/javascript">{info_tooltip_js}</script>'
+        f'<script type="text/javascript">{read_file_content("./assets/js/run_status.js")}</script>'
+        f"{appearance_head_html(config) if config is not None else ''}"
         f'<script type="text/javascript">{path_browse_tooltip_js}</script>'
         f'<script type="text/javascript">{filter_js}</script>'
     )
@@ -145,6 +149,9 @@ document.addEventListener("focusin", labelBrowseButton, true);
 
         with gr.Tab("About"):
             about_tab(release_info, readme_content)
+
+        # One poll for every tab's training status and sample images.
+        install_status_poll()
 
         gr.Markdown(
             f"<div class='ver-class'>{release_info} - previous GUI: start with --classic</div>"

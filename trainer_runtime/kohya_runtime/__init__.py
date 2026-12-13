@@ -20,6 +20,7 @@ _PATCHES = {
     "library.utils": ("console", "patch_utils"),
     "library.caching": ("latent_cache", "patch_caching"),
     "library.dataset": ("latent_cache", "patch_dataset"),
+    "library.sampling": ("samples", "patch_sampling"),
 }
 
 

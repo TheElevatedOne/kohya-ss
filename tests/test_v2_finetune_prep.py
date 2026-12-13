@@ -235,7 +235,11 @@ def test_the_button_reads_the_tabs_fields_and_fills_in_json():
         comps["caption_extension"],
     ]
     assert fn.outputs == [comps["in_json"]]
-    labels = {getattr(b, "value", None) for b in demo.blocks.values()}
+    labels = {
+        b.value
+        for b in demo.blocks.values()
+        if isinstance(getattr(b, "value", None), str)
+    }
     assert {"Prepare metadata", "Stop"} <= labels
 
 

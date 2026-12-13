@@ -388,12 +388,17 @@ body:not(.dark) {
 .v2-action-bar {
     position: sticky;
     bottom: 0;
-    z-index: 20;
+    z-index: 50; /* above Gradio's field names (z-index 40), below the tooltips */
     align-items: center;
+    flex-wrap: wrap !important;
+    row-gap: 0.4rem !important;
     padding: 0.5rem 0.75rem;
     background: var(--background-fill-primary);
     border-top: 1px solid var(--border-color-primary);
     box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.08);
+}
+.v2-action-bar > .kohya-run-status-host {
+    flex: 1 1 100% !important;
 }
 .dark .v2-action-bar {
     box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.3);

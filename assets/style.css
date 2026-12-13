@@ -57,13 +57,13 @@
     max-height: 16em;
     overflow-y: auto;
     padding: 0.5em 0.75em;
-    border-radius: var(--block-radius, 6px);
-    background: rgba(20, 20, 20, 0.85);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    border: 1px solid var(--border-color-primary, #555);
-    box-shadow: var(--shadow-drop, 0 2px 8px rgba(0, 0, 0, 0.3));
-    color: #f0f0f0;
+    border-radius: 0;
+    background: var(--background-fill-primary);
+    border: 1px solid var(--border-color-accent, var(--border-color-primary));
+    box-shadow: var(--shadow-drop-lg, 0 2px 8px rgba(0, 0, 0, 0.3));
+    color: var(--body-text-color);
+    font-size: var(--text-sm);
+    line-height: 1.45;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -92,7 +92,7 @@
     color: #333;
     background: linear-gradient(180deg, #fff 80%, #f3f3f3 100%);
     border: 1.5px solid #b0b0b0;
-    border-radius: 6px;
+    border-radius: var(--radius-md);
     box-shadow: 0 2px 6px rgba(0,0,0,0.08);
     cursor: pointer;
     transition: 
@@ -128,7 +128,7 @@
     color: #333;
     background: linear-gradient(180deg, #fff 80%, #f3f3f3 100%);
     border: 1.5px solid #b0b0b0;
-    border-radius: 6px;
+    border-radius: var(--radius-md);
     box-shadow: 0 2px 6px rgba(0,0,0,0.08);
     cursor: pointer;
     transition: 
@@ -183,7 +183,7 @@
     background: #007bff;
     color: #ffffff;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     padding: 0.5em 1em;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
@@ -196,7 +196,7 @@
     background: #17a2b8;
     color: #ffffff;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     padding: 0.5em 1em;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
@@ -208,7 +208,7 @@
 .advanced_background {
     background: #f4f4f4; /* Light neutral gray */
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease; /* Added transition for smooth shadow effect */
 }
 
@@ -221,7 +221,7 @@
 .basic_background {
     background: #eaeff1; /* Muted cool gray */
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -234,7 +234,7 @@
 .huggingface_background {
     background: #e0e4e7; /* Light gray with a hint of blue */
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -247,7 +247,7 @@
 .flux1_background {
     background: #ece9e6; /* Light beige tone */
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -260,7 +260,7 @@
 .preset_background {
     background: #f0f0f0; /* Light gray */
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -273,7 +273,7 @@
 .samples_background {
     background: #d9dde1; /* Soft muted gray-blue */
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -312,7 +312,7 @@
 .dark .advanced_background {
     background: #222222;
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -325,7 +325,7 @@
 .dark .basic_background {
     background: #1f2328;
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -338,7 +338,7 @@
 .dark .huggingface_background {
     background: #1c2128;
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -351,7 +351,7 @@
 .dark .flux1_background {
     background: #252321;
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -364,7 +364,7 @@
 .dark .preset_background {
     background: #1e1e1e;
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -377,7 +377,7 @@
 .dark .samples_background {
     background: #1b242c;
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -390,7 +390,7 @@
 .flux1_rank_layers_background {
     background: #ece9e6; /* White background for clear theme */
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -403,7 +403,7 @@
 .dark .flux1_rank_layers_background {
     background: #252321;
     padding: 1em;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     transition: background-color 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -411,4 +411,126 @@
     background-color: #2f2d2b;
     border: 1px solid #4f4d4b;
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+/* ── live training status (kohya_gui/training_status.py) ──────────────── */
+.kohya-run-status-host {
+    padding: 0 !important;
+    min-height: 0 !important;
+}
+.kohya-run-status {
+    font-size: var(--text-md);
+    color: var(--body-text-color);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+}
+.kohya-run-status b {
+    font-weight: 600;
+}
+.kohya-run-dot {
+    display: inline-block;
+    width: 0.6em;
+    height: 0.6em;
+    margin-right: 0.5em;
+    vertical-align: 0.05em;
+    background: var(--body-text-color-subdued);
+}
+.kohya-run-status.running .kohya-run-dot {
+    background: var(--color-accent);
+    animation: kohya-run-pulse 1.2s ease-in-out infinite;
+}
+.kohya-run-status.finished .kohya-run-dot {
+    background: #22a55a;
+}
+.kohya-run-status.failed .kohya-run-dot,
+.kohya-run-status.stopped .kohya-run-dot {
+    background: var(--error-text-color, #dc2626);
+}
+.kohya-run-status.failed b {
+    color: var(--error-text-color, #dc2626);
+}
+.kohya-run-bar {
+    height: 6px;
+    margin: 0.3rem 0 0.1rem;
+    background: var(--border-color-primary);
+    overflow: hidden;
+}
+.kohya-run-bar > div {
+    height: 100%;
+    background: var(--color-accent);
+    transition: width 0.8s linear;
+}
+.kohya-run-bar:not(.indeterminate) > div {
+    animation: none;
+    transform: none;
+}
+.kohya-run-bar.indeterminate > div {
+    width: 30% !important;
+    animation: kohya-run-slide 1.4s ease-in-out infinite;
+}
+.kohya-run-msg {
+    color: var(--body-text-color-subdued);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.kohya-run-msg:empty {
+    display: none;
+}
+@keyframes kohya-run-pulse {
+    50% { opacity: 0.35; }
+}
+@keyframes kohya-run-slide {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(340%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .kohya-run-status.running .kohya-run-dot,
+    .kohya-run-bar:not(.indeterminate) > div {
+    animation: none;
+    transform: none;
+}
+.kohya-run-bar.indeterminate > div {
+        animation: none;
+    }
+}
+
+/* A field with a hover hint: its name is underlined with dots. (Gradio's
+   own .has-info class; a :has() rule here made every DOM change of the big
+   form restyle the whole page.) */
+[data-testid="block-info"].has-info {
+    text-decoration: underline dotted var(--body-text-color-subdued);
+    text-underline-offset: 3px;
+    cursor: help;
+}
+.v2-help-inline [data-testid="block-info"].has-info {
+    text-decoration: none;
+    cursor: auto;
+}
+
+/* ── sample images (kohya_gui/sample_gallery.py) ─────────────────────── */
+.kohya-sample-details {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+}
+.kohya-sample-details th {
+    width: 11em;
+    text-align: left;
+    vertical-align: top;
+    font-weight: 600;
+    color: var(--body-text-color-subdued);
+    padding: 0.25rem 0.75rem 0.25rem 0;
+}
+.kohya-sample-details td {
+    padding: 0.25rem 0;
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+.kohya-sample-details tr + tr {
+    border-top: 1px solid var(--border-color-primary);
+}
+.kohya-sample-details.empty {
+    color: var(--body-text-color-subdued);
+    font-size: var(--text-sm);
 }

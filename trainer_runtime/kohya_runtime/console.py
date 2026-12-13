@@ -42,6 +42,9 @@ _DROP = [
         r"^0 reg images with repeats\.$",
         r"^create LoRA for Text Encoder ?\d*:$",
         r"^enable LoRA for (text encoder|U-Net): \d+ modules$",
+        # one "Sample N (...)" line replaces these (samples.py)
+        r"^(prompt|negative_prompt|height|width|sample_steps|scale|cfg_scale|"
+        r"guidance_scale|sample_sampler|seed|discrete_flow_shift|flow_shift): ",
     )
 ]
 
@@ -272,6 +275,10 @@ def patch_utils(module):
     def setup_logging(*args, **kwargs):
         result = original(*args, **kwargs)
         install_compact_console()
+        if "library.sampling" in sys.modules:
+            from .samples import ensure_collector
+
+            ensure_collector()
         return result
 
     setup_logging.__wrapped__ = original

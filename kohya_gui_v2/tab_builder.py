@@ -23,6 +23,7 @@ from datetime import datetime
 import gradio as gr
 import toml
 
+from kohya_gui.sample_gallery import SampleViewer
 from kohya_gui.class_command_executor import CommandExecutor
 from kohya_gui.class_sample_images import create_prompt_file
 from kohya_gui.common_gui import (
@@ -648,8 +649,14 @@ def build_training_tab(
 
         # Sticky at the bottom of the tab (assets/style_v2.css), so Start is in
         # reach however far down the page the person is.
+        # The run's sample images and their settings, filled while it trains.
+        samples = SampleViewer()
+        # The live training status is its first line (full width, CSS).
         with gr.Row(elem_classes=["v2-action-bar"]):
-            executor = CommandExecutor(headless=headless)
+            status_html = gr.HTML(elem_classes=["kohya-run-status-host"])
+            executor = CommandExecutor(
+                headless=headless, status_html=status_html, samples=samples
+            )
             button_print = gr.Button("Print training command")
             button_save_config = gr.Button("Save config")
         if training_type in TENSORBOARD_TYPES:
@@ -913,6 +920,8 @@ def build_training_tab(
             gr.Info(html.escape(redact_command(run_cmd), quote=False))
             return gr.Button(), gr.Button(), gr.Textbox()
 
+        # sd-scripts saves samples to <output_dir>/sample
+        executor.sample_dir = os.path.join(values["output_dir"], "sample")
         executor.execute_command(run_cmd=run_cmd, env=setup_environment())
         return (
             gr.Button(visible=False or headless),

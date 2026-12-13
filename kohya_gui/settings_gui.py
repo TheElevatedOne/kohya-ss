@@ -1,5 +1,6 @@
 import gradio as gr
 
+from .appearance import appearance_settings
 from .class_gui_config import KohyaSSGUIConfig
 from .custom_logging import setup_logging
 
@@ -20,7 +21,7 @@ def settings_tab(config: KohyaSSGUIConfig, config_file_path: str):
     with gr.Row():
         enable_info_tooltip = gr.Checkbox(
             label="Enable info tooltips on hover",
-            info="Shows a tooltip with each field's description when hovering its name. Takes effect immediately, no restart needed.",
+            info="Shows a tooltip with each field's description when hovering the field. Takes effect immediately, no restart needed.",
             value=config.get("settings.enable_info_tooltip", True),
         )
         enable_info_tooltip.change(
@@ -29,3 +30,4 @@ def settings_tab(config: KohyaSSGUIConfig, config_file_path: str):
             outputs=[],
             js="(v) => { window.KOHYA_INFO_TOOLTIP_ENABLED = v; return v; }",
         )
+    appearance_settings(config, config_file_path)

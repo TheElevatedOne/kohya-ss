@@ -1988,6 +1988,9 @@ def setup_environment():
             env.get("PYTHONPATH", ""),
         ]
     )
+    # The trainer's stdout is a pipe: unbuffered, its print()s (epoch lines,
+    # the run summary) arrive when printed, not in a lump at exit.
+    env.setdefault("PYTHONUNBUFFERED", "1")
     if sys.stdout is not None and sys.stdout.isatty():
         # The child's output goes through a pipe to this terminal: keep its colours.
         env.setdefault("KOHYA_LOG_COLOR", "1")

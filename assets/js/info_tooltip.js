@@ -5,9 +5,9 @@
 // in JS rather than pure CSS `position: absolute` (Accordion overflow:hidden
 // clips absolutely-positioned descendants too).
 //
-// Triggers only over the field's *name* text, not its input control, for
-// both mouse hover and keyboard focus -- selecting/typing into a field's
-// input does not show its tooltip.
+// Mouse: shown after a short pause anywhere over the field, its value
+// included; a click or a key press hides it. Keyboard: shown when the field's
+// name takes focus, not its input, so typing never sits under a tooltip.
 (function () {
     const VISIBLE_CLASS = "info-tooltip-visible";
     const BLOCK_SELECTOR = ".block";
@@ -62,24 +62,61 @@
         infoDiv.classList.remove(VISIBLE_CLASS);
     }
 
+    // Mouse: anywhere over the field (its name or its value), after a short
+    // pause so sweeping the pointer across the form does not flash tooltips.
+    // Pressing a key or clicking into the field hides it again.
+    const HOVER_DELAY_MS = 350;
+    let hoverTimer = null;
+    let hovered = null;
+
+    function resolveFromField(target) {
+        let block = target.closest && target.closest(BLOCK_SELECTOR);
+        while (block) {
+            const infoDiv = getInfoDiv(block);
+            // the block's own hint, not one of a nested field's
+            if (infoDiv && infoDiv.closest(BLOCK_SELECTOR) === block) {
+                const anchorEl =
+                    block.querySelector('[data-testid="block-info"]') ||
+                    block.querySelector("label") ||
+                    block;
+                return { block, anchorEl, infoDiv };
+            }
+            block = block.parentElement && block.parentElement.closest(BLOCK_SELECTOR);
+        }
+        return null;
+    }
+
+    function clearHover() {
+        clearTimeout(hoverTimer);
+        hoverTimer = null;
+        if (hovered) hideTooltip(hovered.infoDiv);
+        hovered = null;
+    }
+
     document.addEventListener(
         "mouseover",
         function (e) {
-            const resolved = resolveFromName(e.target);
-            if (resolved) showTooltip(resolved.anchorEl, resolved.infoDiv);
+            const resolved = resolveFromField(e.target);
+            if (hovered && resolved && resolved.block === hovered.block) return;
+            clearHover();
+            if (!resolved) return;
+            hovered = resolved;
+            hoverTimer = setTimeout(function () {
+                showTooltip(resolved.anchorEl, resolved.infoDiv);
+            }, HOVER_DELAY_MS);
         },
         true
     );
     document.addEventListener(
         "mouseout",
         function (e) {
-            const resolved = resolveFromName(e.target);
-            if (resolved && !resolved.anchorEl.contains(e.relatedTarget)) {
-                hideTooltip(resolved.infoDiv);
-            }
+            if (hovered && !hovered.block.contains(e.relatedTarget)) clearHover();
         },
         true
     );
+    document.addEventListener("mousedown", clearHover, true);
+    document.addEventListener("keydown", clearHover, true);
+    document.addEventListener("scroll", clearHover, true);
     document.addEventListener(
         "focusin",
         function (e) {

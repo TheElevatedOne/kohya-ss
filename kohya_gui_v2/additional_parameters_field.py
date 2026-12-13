@@ -17,6 +17,7 @@ def additional_parameters_fields(training_type: str) -> list:
             widget=Widget.TEXTBOX,
             default="",
             label="Additional parameters",
+            info="Extra trainer flags added at the end of the command, e.g. --max_grad_norm=0 --noise_offset=0.05. They win over the fields above.",
             gui_only=True,
             group="advanced",
             training_types=frozenset({training_type}),

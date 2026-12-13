@@ -1,0 +1,164 @@
+"""Sample images with their settings.
+
+sd-scripts logs each sample's settings line by line (prompt, width, height, steps,
+CFG, sampler, seed) and saves a bare PNG. This hook collects those lines, and when
+`sampling.notify_sample_saved(path)` reports the image it:
+
+- writes `<image>.json` next to it (read by the GUI's sample gallery),
+- stores the same settings in the PNG as A1111-style "parameters" text,
+- logs one line instead of the eight.
+"""
+
+import json
+import logging
+import os
+import re
+import threading
+import time
+
+logger = logging.getLogger(__name__)
+
+# sd-scripts' per-sample log keys (all model families) -> sidecar key
+SAMPLE_KEYS = {
+    "prompt": "prompt",
+    "negative_prompt": "negative_prompt",
+    "height": "height",
+    "width": "width",
+    "sample_steps": "steps",
+    "scale": "cfg",
+    "cfg_scale": "cfg",
+    "guidance_scale": "guidance",
+    "sample_sampler": "sampler",
+    "seed": "seed",
+    "discrete_flow_shift": "flow_shift",
+    "flow_shift": "flow_shift",
+}
+_LINE = re.compile(r"^(%s): (.*)$" % "|".join(SAMPLE_KEYS), re.S)
+_FILENAME = re.compile(
+    r"_(?:e(?P<epoch>\d{6})|(?P<step>\d{6}))_(?P<index>\d{2})_\d{14}(?:_(?P<seed>\d+))?\.png$"
+)
+
+_pending = {}
+_lock = threading.Lock()
+
+
+class SampleSettingsCollector(logging.Handler):
+    """Root handler that keeps the settings lines of the sample being made."""
+
+    def emit(self, record):
+        try:
+            match = _LINE.match(record.getMessage())
+        except Exception:
+            return
+        if match:
+            with _lock:
+                _pending[SAMPLE_KEYS[match.group(1)]] = match.group(2).strip()
+
+
+def _number(value):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return value
+    return int(number) if number.is_integer() else number
+
+
+def parse_filename(path):
+    match = _FILENAME.search(os.path.basename(path))
+    if not match:
+        return {}
+    info = {"index": int(match.group("index"))}
+    if match.group("epoch"):
+        info["epoch"] = int(match.group("epoch"))
+    if match.group("step"):
+        info["step"] = int(match.group("step"))
+    if match.group("seed"):
+        info["seed"] = int(match.group("seed"))
+    return info
+
+
+def a1111_parameters(info):
+    """The PNG text other tools (A1111, Forge, ComfyUI loaders) read."""
+    text = info.get("prompt", "")
+    if info.get("negative_prompt") not in (None, "", "None"):
+        text += f"\nNegative prompt: {info['negative_prompt']}"
+    fields = [
+        ("Steps", info.get("steps")),
+        ("Sampler", info.get("sampler")),
+        ("CFG scale", info.get("cfg")),
+        ("Guidance", info.get("guidance")),
+        ("Seed", info.get("seed")),
+        ("Size", f"{info['width']}x{info['height']}" if "width" in info else None),
+    ]
+    text += "\n" + ", ".join(
+        f"{k}: {v}" for k, v in fields if v not in (None, "", "None")
+    )
+    return text
+
+
+def record_sample(path):
+    with _lock:
+        settings = dict(_pending)
+        _pending.clear()
+    info = {k: _number(v) for k, v in settings.items()}
+    info.update(parse_filename(path))
+    if info.get("seed") in (None, "", "None"):
+        info["seed"] = "random"
+    info["file"] = os.path.abspath(path)
+    info["time"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        from PIL import Image, PngImagePlugin
+
+        with Image.open(path) as image:
+            image.load()
+            info["width"], info["height"] = image.size  # what was really made
+            meta = PngImagePlugin.PngInfo()
+            meta.add_text("parameters", a1111_parameters(info))
+            meta.add_text("kohya_sample", json.dumps(info))
+            image.save(path, pnginfo=meta)
+    except Exception as error:
+        logger.debug(f"sample metadata not written into {path}: {error!r}")
+    with open(os.path.splitext(path)[0] + ".json", "w", encoding="utf-8") as f:
+        json.dump(info, f, indent=1, ensure_ascii=False)
+
+    when = (
+        f"epoch {info['epoch']}" if "epoch" in info else f"step {info.get('step', '?')}"
+    )
+    details = [f"{info.get('width')}x{info.get('height')}"]
+    for key, label in (
+        ("steps", "steps"),
+        ("cfg", "CFG"),
+        ("guidance", "guidance"),
+        ("sampler", ""),
+        ("seed", "seed"),
+    ):
+        if info.get(key) not in (None, "", "None"):
+            details.append(f"{label} {info[key]}".strip())
+    prompt = str(info.get("prompt", ""))
+    prompt = prompt if len(prompt) <= 80 else prompt[:77] + "..."
+    logger.info(
+        f"Sample {info.get('index', '?')} ({when}): {', '.join(details)} | {prompt} -> {path}"
+    )
+
+
+def patch_sampling(module):
+    """Hook for `library.sampling`."""
+    original = module.notify_sample_saved
+
+    def notify_sample_saved(path):
+        try:
+            record_sample(path)
+        except Exception as error:
+            logger.warning(f"sample settings not saved for {path}: {error!r}")
+        original(path)
+
+    notify_sample_saved.__wrapped__ = original
+    module.notify_sample_saved = notify_sample_saved
+    ensure_collector()
+
+
+def ensure_collector():
+    """(Re)attach the collector; sd-scripts' setup_logging(reset=True) drops it."""
+    root = logging.getLogger()
+    if not any(isinstance(h, SampleSettingsCollector) for h in root.handlers):
+        root.addHandler(SampleSettingsCollector())

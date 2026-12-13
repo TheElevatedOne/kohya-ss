@@ -5,6 +5,8 @@ import contextlib
 import gradio as gr
 
 from kohya_gui.about_gui import about_tab
+from kohya_gui.appearance import head_html as appearance_head_html
+from kohya_gui.class_command_executor import install_status_poll
 from kohya_gui.class_gui_config import KohyaSSGUIConfig
 from kohya_gui.dreambooth_gui import dreambooth_tab
 from kohya_gui.finetune_gui import finetune_tab
@@ -49,6 +51,8 @@ def initialize_ui_interface(
     head = (
         f'<script type="text/javascript">window.KOHYA_INFO_TOOLTIP_ENABLED = {str(enable_info_tooltip).lower()};</script>'
         f'<script type="text/javascript">{info_tooltip_js}</script>'
+        f'<script type="text/javascript">{read_file_content("./assets/js/run_status.js")}</script>'
+        f"{appearance_head_html(config) if config is not None else ''}"
         f'<script type="text/javascript">{icon_button_titles_js}</script>'
     )
     # Gradio 6 moved app-level shell params (css/head/theme) from Blocks() to
@@ -97,6 +101,9 @@ def initialize_ui_interface(
         with gr.Tab("About"):
             # About tab to display release information and README content
             about_tab(release_info, readme_content)
+
+        # One poll for every tab's training status and sample images.
+        install_status_poll()
 
         # Display release information in a div element
         gr.Markdown(f"<div class='ver-class'>{release_info}</div>")
