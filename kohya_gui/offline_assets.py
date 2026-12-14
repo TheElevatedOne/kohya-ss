@@ -6,6 +6,7 @@ Google Fonts, About-tab remote badges, Gradio analytics, and cdnjs iframe-resize
 
 from __future__ import annotations
 
+import inspect
 import re
 from pathlib import Path
 
@@ -49,9 +50,46 @@ _CDNJS_IFRAME_SCRIPT = re.compile(
 _OFFLINE_PATCH_INSTALLED = False
 
 
+# soft depth (same recipe as sd-webui-rf's Modern theme): raised gradient buttons with a light top edge, panels
+# with a soft shadow, sunken fields. Colours come from the --primary-*/--neutral-* palettes, so the Appearance
+# accent still recolours everything.
+_SHADE = "color-mix(in srgb, black {}%, transparent)"
+DEPTH = dict(
+    block_shadow=f"0 1px 3px {_SHADE.format(8)}, 0 1px 2px {_SHADE.format(5)}",
+    block_shadow_dark=f"0 1px 3px {_SHADE.format(40)}, 0 1px 2px {_SHADE.format(25)}",
+    input_shadow=f"inset 0 1px 2px {_SHADE.format(10)}",
+    input_shadow_dark=f"inset 0 1px 2px {_SHADE.format(35)}",
+    input_shadow_focus="0 0 0 3px color-mix(in srgb, *primary_500 25%, transparent)",
+    input_shadow_focus_dark="0 0 0 3px color-mix(in srgb, *primary_500 35%, transparent)",
+    button_shadow=f"inset 0 1px 0 color-mix(in srgb, white 14%, transparent), 0 1px 2px {_SHADE.format(18)}",
+    button_shadow_hover=f"inset 0 1px 0 color-mix(in srgb, white 18%, transparent), 0 2px 5px {_SHADE.format(22)}",
+    button_shadow_active=f"inset 0 2px 3px {_SHADE.format(22)}",
+    button_primary_background_fill="linear-gradient(to bottom, *primary_400, *primary_500 55%, *primary_600)",
+    button_primary_background_fill_dark="linear-gradient(to bottom, *primary_500, *primary_600 55%, *primary_700)",
+    button_primary_background_fill_hover="linear-gradient(to bottom, *primary_300, *primary_400 55%, *primary_500)",
+    button_primary_background_fill_hover_dark="linear-gradient(to bottom, *primary_400, *primary_500 55%, *primary_600)",
+    button_primary_border_color="*primary_600",
+    button_primary_border_color_dark="*primary_700",
+    button_secondary_background_fill="linear-gradient(to bottom, white, *neutral_100)",
+    button_secondary_background_fill_dark="linear-gradient(to bottom, *neutral_600, *neutral_700)",
+    button_secondary_background_fill_hover="linear-gradient(to bottom, white, *neutral_50)",
+    button_secondary_background_fill_hover_dark="linear-gradient(to bottom, *neutral_500, *neutral_600)",
+    button_secondary_border_color="*neutral_300",
+    button_secondary_border_color_dark="*neutral_600",
+    button_cancel_background_fill="linear-gradient(to bottom, #ef4444, #dc2626 55%, #b91c1c)",
+    button_cancel_background_fill_dark="linear-gradient(to bottom, #ef4444, #dc2626 55%, #b91c1c)",
+    button_cancel_background_fill_hover="linear-gradient(to bottom, #f87171, #ef4444 55%, #dc2626)",
+    button_cancel_background_fill_hover_dark="linear-gradient(to bottom, #f87171, #ef4444 55%, #dc2626)",
+    button_cancel_text_color="white",
+    button_cancel_text_color_dark="white",
+    checkbox_shadow=f"inset 0 1px 2px {_SHADE.format(10)}",
+    checkbox_label_shadow="*button_shadow",
+)
+
+
 def build_offline_theme() -> gr.themes.Base:
-    """Default theme using only local/system fonts (no Google Fonts CDN)."""
-    return gr.themes.Default(
+    """Default theme using only local/system fonts (no Google Fonts CDN), with soft depth."""
+    theme = gr.themes.Default(
         font=[
             LocalFont("IBM Plex Sans"),
             Font("ui-sans-serif"),
@@ -65,6 +103,8 @@ def build_offline_theme() -> gr.themes.Base:
             Font("monospace"),
         ],
     )
+    allowed = inspect.signature(theme.set).parameters
+    return theme.set(**{k: v for k, v in DEPTH.items() if k in allowed})
 
 
 def theme_stylesheet_urls(theme: gr.themes.Base) -> list[str]:

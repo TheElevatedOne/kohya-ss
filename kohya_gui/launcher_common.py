@@ -25,6 +25,8 @@ from .custom_logging import setup_logging
 from .localization_ext import add_javascript
 from .offline_assets import install_offline_template_patches
 
+log = setup_logging()
+
 LOCAL_HOSTS = (None, "127.0.0.1", "localhost", "::1")
 
 # Same codes as gradio.networking.url_ok (401/302 when auth or a redirect is set).

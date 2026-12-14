@@ -420,3 +420,13 @@ body:not(.dark) {
         animation: none !important;
     }
 }
+
+/* ── slider track in dark mode ────────────────────────────────────────── */
+/* Gradio draws the empty part of the track in --neutral-200, near white on
+ * the dark theme. */
+.dark input[type="range"]::-webkit-slider-runnable-track {
+    background: linear-gradient(to right, var(--slider-color) var(--range_progress), var(--neutral-700) var(--range_progress)) !important;
+}
+.dark input[type="range"]::-moz-range-track {
+    background: var(--neutral-700) !important;
+}
