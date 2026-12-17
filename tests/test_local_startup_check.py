@@ -181,7 +181,10 @@ def test_launch_ui_installs_the_check(real_gradio_check):
     blocks = gr.Blocks()
     blocks.launch = lambda **kw: launched.update(kw)
     launcher_common.launch_ui(blocks, {"server_name": "127.0.0.1"})
-    assert launched == {"server_name": "127.0.0.1"}
+    # launch_ui also picks a free server_port (7860 or the next free one, 9c767e8f).
+    assert launched["server_name"] == "127.0.0.1"
+    assert isinstance(launched.get("server_port"), int)
+    assert set(launched) == {"server_name", "server_port"}
     assert networking.url_ok is not original
 
 

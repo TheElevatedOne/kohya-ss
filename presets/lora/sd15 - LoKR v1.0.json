@@ -7,7 +7,7 @@
     "block_dims": "",
     "block_lr_zero_threshold": "",
     "bucket_no_upscale": true,
-    "bucket_reso_steps": 1,
+    "bucket_reso_steps": 64,
     "cache_latents": true,
     "cache_latents_to_disk": true,
     "caption_dropout_every_n_epochs": 0.0,
